@@ -1,8 +1,8 @@
 This repository contains files relating to the Tuckermans Flat model railway layout.
 
-Most files are named by their change ID, then a description,
-for example TF0001_TF_n1_Mega.ino.txt
-is change ID 1, and it's a copy of file TF_n1_Mega.ino
+Most files are named by their change ID, -<checkpoint>_ then a description,
+for example TF0001-after_TF_n1_Mega.ino.txt
+is change ID 1, and it's a copy of file TF_n1_Mega.ino as it was after change TF0001
 (Tuckermans Flat, node 1, an Arduino Mega)
 and the extension is changed to .txt to prevent applications opening and changing it wihout your consent.
 
