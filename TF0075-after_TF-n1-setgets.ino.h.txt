@@ -1,0 +1,1894 @@
+
+/*
+ *  TF-n1-setgets-ino.h
+ *
+ *  global parameter sets & gets.  nothing with logic
+ *
+ */
+
+/*
+ * some forward delcarations to stop the compiler complaining
+ */
+void write_log(int fn, int act, int value);
+void set_swfault(int fn, int code);
+int get_swfault();
+void queue_message( int fn, unsigned int msgword );
+void write_lcd( int fn, int location, int label_id, int display_flag);
+int get_main_state();
+
+/* 
+ * pause_logging() pauses logging serial output until unpause_logging() is called.
+ *
+ * can be used to mitigate effect of serial output on timing
+ *
+ */
+
+boolean g_pause_log = false;
+
+void pause_logging( int fn )
+{
+    write_log(fn, log_intcond, log_log_paused);
+    g_pause_log = true;
+}
+
+void unpause_logging( int fn )
+{
+   g_pause_log = false;
+   write_log(fn, log_intcond, log_log_unpaused);
+}
+
+boolean logging_paused()
+{
+    return g_pause_log;
+}
+
+/*
+ * set_serial_log() stores and logs the serial log output flag
+ */
+ 
+  int g_serial_log = -1;
+
+void set_serial_log( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch(a)
+    {
+        case serial_log_on:
+        case serial_log_off:
+            g_serial_log = a;
+            write_log(fn, log_serial_log, a);
+            EEPROM.put(EEPROM_serial_log, a);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            //write_log(fn, log_unexpected, swfault_seriallog); // log & ignore
+            set_swfault(fn, swfault_seriallog); 
+        break;
+    }                   
+}  // set_serial_log()
+
+/* 
+ * get_serial_log() returns the serial logging flag
+ */
+ 
+int get_serial_log()
+{
+    if ( g_serial_log == -1 )
+    {
+        EEPROM.get(EEPROM_serial_log, g_serial_log);
+        switch (g_serial_log)
+        {
+            case serial_log_on:
+            case serial_log_off:
+            break;
+            default:
+                g_serial_log = serial_log_on;
+            break;            
+        }
+        write_log(fn_var_init, log_serial_log, g_serial_log);
+    }
+    return g_serial_log;
+}
+
+/*
+ * set_serial_csv() stores and logs the serial log output flag
+ */
+ 
+int g_serial_csv = -1; 
+
+void set_serial_csv( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch(a)
+    {
+        case serial_csv_on:
+        case serial_csv_off:
+            g_serial_csv = a;
+            write_log(fn, log_serial_csv, a);
+            EEPROM.put(EEPROM_serial_csv, a);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_serialcsv); 
+        break;
+    }                   
+}  // set_serial_csv()
+
+/* 
+ * get_serial_csv() returns the csv flag
+ */
+ 
+int get_serial_csv()
+{
+    if ( g_serial_csv == -1 )
+    {
+        EEPROM.get(EEPROM_serial_csv, g_serial_csv);
+        switch( g_serial_csv )
+        {
+            case serial_csv_on:
+            case serial_csv_off:
+            break;
+            default:
+                g_serial_csv = serial_csv_off; 
+            break;
+        }
+        write_log(fn_var_init, log_serial_csv, g_serial_csv);
+    }
+    return g_serial_csv;
+}
+
+/*
+ * set_motor_polarity() stores and logs the serial log output flag
+ */
+ 
+int g_motor_polarity = -1; 
+
+void set_motor_polarity( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch(a)
+    {
+        case motor_forward:
+        case motor_reverse:
+            g_motor_polarity = a;
+            write_log(fn, log_motor_polarity, a);
+            EEPROM.put(EEPROM_motor_polarity, a);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_motor_polarity); 
+        break;
+    }                   
+}  // set_motor_polarity()
+
+/* 
+ * get_motor_polarity() returns the csv flag
+ */
+ 
+int get_motor_polarity()
+{
+    if ( g_motor_polarity == -1 )
+    {
+        EEPROM.get(EEPROM_motor_polarity, g_motor_polarity);
+        switch ( g_motor_polarity )
+        {
+            case motor_forward:
+            case motor_reverse:
+            break;
+            default:
+                g_motor_polarity = motor_forward;
+            break;
+        }
+        write_log(fn_var_init, log_motor_polarity, g_motor_polarity);
+    }
+    return g_motor_polarity;
+}
+
+
+/*
+ * set_new_alarm() get_new_alarm() reset_new_alarm() hold the value of the latest alarm to be raised. 
+ * used by roll_display
+ */
+
+ int g_new_alarm = alarm_null;
+
+void set_new_alarm( int fn, int a )
+{
+    g_new_alarm = a;
+}
+
+int get_new_alarm()
+{
+   return g_new_alarm;
+}
+
+void unset_new_alarm()
+{
+    g_new_alarm = alarm_null;
+}
+
+/*
+ *  ticker is used by the CSV logging to mark places on interest on the telemetry trace
+ *  pressing the param button increments the ticker
+ *  the ticker value is output with the CSV data
+ */
+int g_ticker = 0;
+void inc_ticker()
+{
+    g_ticker++;
+}
+int get_ticker()
+{
+    return g_ticker;
+}
+void reset_ticker()
+{
+    g_ticker = 0;
+}
+
+/*
+ * set_panel_param() stores and logs the panel parameter change
+ *
+ * +/- 1 if changed, 0 if not
+ */
+ 
+  int g_panel_param = 0;
+
+void set_panel_param( int fn, int a )
+{
+    // this needs to work when swfault
+    //if ( get_swfault() != 0 ) { return;  }
+
+    if (((a == -1 ) || ( a == 1)) && (g_panel_param == 0))
+    {
+        g_panel_param = a;
+        //write_log(fn, log_panel_param, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, g_panel_param);
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_set_panel_param); 
+    }                    
+
+}  // set_panel_param()
+
+/*
+ * reset_panel_param() sets it to zero
+ *
+ * called a by a function after processing the set value
+ */
+
+void reset_panel_param( int fn )
+{
+    // this needs to work when swfault
+    //if ( get_swfault() != 0 ) { return;  }
+    g_panel_param = 0;
+    //write_log(fn, log_panel_param, 0);
+}  // set_panel_param()
+
+/* 
+ * get_panel_param() returns the panel value index
+ */
+ 
+int get_panel_param()
+{
+    // this needs to work when swfault
+    return g_panel_param;
+}
+
+/*
+ * set_panel_value() stores and logs the panel value control index
+ */
+ 
+  int g_panel_value = 0;
+
+void set_panel_value( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if (((a == -1) || ( a == 1)) && (g_panel_value == 0))
+    {
+        g_panel_value = a;
+      //write_log(fn, log_panel_value, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, g_panel_value);
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_set_panel_value); 
+    }                    
+
+}  // set_panel_value()
+
+/*
+ * reset_panel_value() sets it to zero
+ */
+
+void reset_panel_value( int fn )
+{
+    g_panel_value = 0;
+}  // set_panel_value()
+
+/* 
+ * get_panel_value() returns the panel value index
+ */
+ 
+int get_panel_value()
+{
+    return g_panel_value;
+}
+
+/*
+ *  set_param_button();
+ */
+  bool g_param_button = false;
+
+void set_param_button( int fn )
+{
+    g_param_button = true;
+    //write_log(fn, log_param_button, g_param_button);
+}
+
+void reset_param_button( int fn )
+{
+    g_param_button = false;
+    //write_log(fn, log_param_button, g_param_button);
+}
+
+bool get_param_button()
+{
+    return g_param_button;
+}
+
+/*
+ * set_value_button()
+ */
+   bool g_value_button = false;
+
+void set_value_button( int fn )
+{
+    g_value_button = true;
+    //write_log(fn, log_value_button, g_value_button);
+}
+
+void reset_value_button( int fn )
+{
+    g_value_button = false;
+    //write_log(fn, log_value_button, g_value_button);
+}
+
+bool get_value_button()
+{
+    return g_value_button;
+}
+
+
+/*
+ * set_path_state() stores and logs the route search state
+ */
+ 
+int g_path_state = path_state_init;
+
+void set_path_state( int fn, int newstate )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    
+    switch( newstate )
+    {
+        case path_state_nomatch:
+        case path_state_failed:
+        case path_state_occupied:
+        case path_state_pointfail:
+            write_log(fn, log_path_state, newstate );
+            g_path_state = newstate;
+        break;
+        case path_state_init:
+        case path_state_scanning:
+        case path_state_done:
+        case path_state_elements:
+        case path_state_nextelement:
+            //write_log(fn, log_path_state, newstate );
+            g_path_state = newstate;
+        break;
+        
+        default:
+            //write_log(fn_set_path_state, log_function, fn );
+            write_log(fn, log_unexpected, newstate );
+            set_swfault(fn, swfault_path_state_val);
+        break;  
+    }
+}  
+
+/* 
+ * get_path_state() returns the route search state
+ */
+ 
+int get_path_state()
+{
+    return g_path_state;
+}
+
+//int g_sound_state = sound_state_active;  // assume active until responded otherwise
+int g_sound_state = sound_state_inactive; 
+
+void set_sound_state( int fn, int code )
+{
+    if ( get_swfault() != 0 ) { return; } 
+
+    switch( code )
+    {
+        case sound_state_active:
+        case sound_state_inactive:
+        case sound_state_fault:
+            if (code == g_sound_state) { break; }
+            g_sound_state = code;
+            write_log(fn, log_sound_state, code);
+        break;
+
+        default:
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_sound_state_val);
+        break;
+    }
+}
+
+int get_sound_state()
+{
+    return g_sound_state;
+}
+
+/*
+* get_epochs returns number of power cycles
+*/
+unsigned int g_epochs;
+
+unsigned int get_epochs() { return g_epochs; }
+
+/*
+ *  set_wait_ms( & get_wait_ms() set & get the wait time in ms)
+ */
+
+    unsigned long g_wait_ms = 0; 
+
+void set_wait_ms(int fn, unsigned long val)
+{
+    g_wait_ms = val;
+    //write_log(fn, log_waitsec, (val/1000));
+}
+unsigned long get_wait_ms()
+{
+    return g_wait_ms;
+}
+
+
+/*
+ * set_wait_time(), get_wait_time(), set_wait_ms(), get_wait_ms() save and retrieve the wait time in main_state_wait
+ *
+ * wait times interact with time_fadeout in do_lights() also.
+*/
+    int g_wait_time_mode = -1;
+
+void set_wait_time(int fn, int a )
+{
+    //static int prev = -1;
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case wait_time_none:
+            set_wait_ms(fn,   3000);  // 3s, enough to allow get_ui_state() to change
+        break;
+        case wait_time_short:
+            set_wait_ms(fn,  15000);  //15s
+        break;
+        case wait_time_long:
+            set_wait_ms(fn, 300000);  // 5 min
+        break;
+        case wait_time_quarter:
+            set_wait_ms(fn, 900000);  // 15 min
+        break;
+
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_wait_time);
+        break;  
+    }
+    if (a != g_wait_time_mode)
+    {
+        g_wait_time_mode = a;
+        EEPROM.put(EEPROM_wait_time, a);
+        write_log(fn, log_wait_time, a );
+    }
+
+}  // set_wait_time()
+
+/* 
+ * get_wait_time() returns the wait time code in use
+ */
+ 
+int get_wait_time()
+{
+    if (g_wait_time_mode == -1)
+    {
+        EEPROM.get(EEPROM_wait_time, g_wait_time_mode);
+        switch( g_wait_time_mode )
+        {
+            case wait_time_none:
+            case wait_time_short:
+            case wait_time_long:
+            case wait_time_quarter:
+            break;
+            default:
+                g_wait_time_mode = wait_time_short;
+            break;  
+        }
+        write_log(fn_var_init, log_wait_time, g_wait_time_mode);
+        set_wait_time(fn_get_wait_time, g_wait_time_mode);
+    }
+    return g_wait_time_mode;
+}
+
+/*
+ * set_route_pattern() stores and logs the route search state
+ */
+ 
+  int g_route_pattern = -1;
+
+void set_route_pattern( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case route_pattern_long:
+        case route_pattern_short:
+        case route_pattern_remote:
+        case route_pattern_locotest:
+            g_route_pattern = a;
+            EEPROM.put(EEPROM_route_pattern, a);
+            write_log(fn, log_route_pattern, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_route_pattern_val);
+        break;  
+    }
+}  // set_route_pattern()
+
+/* 
+ * get_route_pattern() returns the route pattern in use
+ */
+ 
+int get_route_pattern()
+{
+    if (g_route_pattern == -1)
+    {
+        EEPROM.get(EEPROM_route_pattern, g_route_pattern);
+        switch(g_route_pattern)
+        {
+            case route_pattern_long:
+            case route_pattern_short:
+            case route_pattern_remote:
+            case route_pattern_locotest:
+            break;
+            default:
+                g_route_pattern = route_pattern_locotest;
+                EEPROM.put(EEPROM_route_pattern, g_route_pattern);
+            break;
+        }
+        write_log(fn_var_init, log_route_pattern, g_route_pattern);
+    }
+    return g_route_pattern;
+}
+
+/*
+ * set_missing_action() get_missing_action() store and log the code for action on missing
+ */
+ 
+  int g_missing_action = -1;
+
+void set_missing_action( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case missing_fail:
+        case missing_reverse:
+        case missing_retry:
+            g_missing_action = a;
+            EEPROM.put(EEPROM_missing_action, a);
+            write_log(fn, log_missing_action, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_missing_action);
+        break;  
+    }
+}  // set_missing_action()
+
+int get_missing_action()
+{
+    if (g_missing_action == -1)
+    {
+        EEPROM.get(EEPROM_missing_action, g_missing_action);
+        switch(g_missing_action)
+        {
+            case missing_fail:
+            case missing_retry:
+            case missing_reverse:
+            break;
+            default:
+                g_missing_action = missing_fail;
+                EEPROM.put(EEPROM_missing_action, g_missing_action);
+            break;
+        }
+        write_log(fn_var_init, log_missing_action, g_missing_action);
+    }
+    return g_missing_action;
+} // get_missing_action()
+
+/*
+ * set_launch_mode()) get_launch_mode()) store and log the code for launch (loco start run) mode
+ */
+ 
+  int g_launch_mode  = -1;
+
+void set_launch_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case launch_mode_fast:
+        case launch_mode_slow:
+            g_launch_mode  = a;
+            EEPROM.put(EEPROM_launch_mode, a);
+            write_log(fn, log_launch_mode, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_launch_mode);
+        break;  
+    }
+}  // set_launch_mode())
+
+int get_launch_mode()
+{
+    if (g_launch_mode  == -1)
+    {
+        EEPROM.get(EEPROM_launch_mode, g_launch_mode);
+        switch(g_launch_mode)
+        {
+            case launch_mode_fast:
+            case launch_mode_slow:
+            break;
+            default:
+                g_launch_mode  = launch_mode_fast;
+                EEPROM.put(EEPROM_launch_mode, g_launch_mode);
+            break;
+        }
+        write_log(fn_var_init, log_launch_mode, g_launch_mode);
+    }
+    return g_launch_mode ;
+}
+
+/*
+ * set_landing_mode()) get_landing_mode()) store and log the code for landing (loco stopping) mode
+ */
+ 
+  int g_landing_mode  = -1;
+
+void set_landing_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case landing_mode_hard:
+        case landing_mode_soft:
+            g_landing_mode  = a;
+            EEPROM.put(EEPROM_landing_mode, a);
+            write_log(fn, log_landing_mode, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_landing_mode);
+        break;  
+    }
+}  // set_landing_mode())
+
+int get_landing_mode()
+{
+    if (g_landing_mode  == -1)
+    {
+        EEPROM.get(EEPROM_landing_mode, g_landing_mode);
+        switch(g_landing_mode )
+        {
+            case landing_mode_hard:
+            case landing_mode_soft:
+            break;
+            default:
+                g_landing_mode  = landing_mode_hard;
+                EEPROM.put(EEPROM_landing_mode, g_landing_mode);
+            break;
+        }
+        write_log(fn_var_init, log_landing_mode, g_landing_mode);
+    }
+    return g_landing_mode ;
+}
+
+/*
+ * set_floodlight_mode()) get_floodlight_mode()) store and log the code for floodlight mode
+ */
+ 
+  int g_floodlights_mode  = -1;
+
+void set_floodlight_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case floodlights_on:
+        case floodlights_off:
+        case floodlights_auto:
+            g_floodlights_mode  = a;
+            EEPROM.put(EEPROM_floodlight_mode, a);
+            write_log(fn, log_floodlight_mode, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_floodlight_mode);
+        break;  
+    }
+}  // set_floodlight_mode())
+
+int get_floodlight_mode()
+{
+    if (g_floodlights_mode  == -1)
+    {
+        EEPROM.get(EEPROM_floodlight_mode, g_floodlights_mode);
+        switch(g_floodlights_mode )
+        {
+            case floodlights_on:
+            case floodlights_off:
+            case floodlights_auto:
+            break;
+            default:
+                g_floodlights_mode  = floodlights_off;
+                EEPROM.put(EEPROM_floodlight_mode, g_floodlights_mode );
+            break;
+        }
+        write_log(fn_var_init, log_floodlight_mode, g_floodlights_mode);
+    }
+    return g_floodlights_mode ;
+}
+
+/*
+ * set_building_light_mode() get_building_light_mode() store and log the code for building light mode
+ */
+ 
+  int g_building_light_mode = -1;
+
+void set_building_light_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case building_lights_on:
+        case building_lights_off:
+        case building_lights_auto:
+            g_building_light_mode = a;
+            EEPROM.put(EEPROM_building_light_mode, a);
+            write_log(fn, log_building_light_mode, a );
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_building_light_mode);
+        break;  
+    }
+}  // set_building_light_mode()
+
+int get_building_light_mode()
+{
+    if (g_building_light_mode == -1)
+    {
+        EEPROM.get(EEPROM_building_light_mode, g_building_light_mode);
+        switch(g_building_light_mode)
+        {
+            case building_lights_on:
+            case building_lights_off:
+            case building_lights_auto:
+            break;
+            default:
+                g_building_light_mode = building_lights_off;
+                EEPROM.put(EEPROM_building_light_mode, g_building_light_mode);
+            break;
+        }
+        write_log(fn_var_init, log_building_light_mode, g_building_light_mode);
+    }
+    return g_building_light_mode;
+}
+
+/*
+ * set_tank_light_mode() get_tank_light_mode() store and log the code for tank light mode
+ */
+ 
+  int g_tank_light_mode = -1;
+
+void set_tank_light_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case tank_light_mode_on:
+        case tank_light_mode_off:
+        case tank_light_mode_flash:
+        case tank_light_mode_code:
+            g_tank_light_mode = a;
+            EEPROM.put(EEPROM_tank_light_mode, a);
+            write_log(fn, log_tank_light_mode, a);
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_tank_light_mode);
+        break;  
+    }
+}  // set_tank_light_mode()
+
+int get_tank_light_mode()
+{
+    if (g_tank_light_mode == -1)
+    {
+        EEPROM.get(EEPROM_tank_light_mode, g_tank_light_mode);
+        switch(g_tank_light_mode)
+        {
+            case tank_light_mode_on:
+            case tank_light_mode_off:
+            case tank_light_mode_flash:
+            case tank_light_mode_code:
+            break;
+            default:
+                g_tank_light_mode = tank_light_mode_off;
+                EEPROM.put(EEPROM_tank_light_mode, g_tank_light_mode);
+            break;
+        }
+        write_log(fn_var_init, log_tank_light_mode, g_tank_light_mode);
+    }
+    return g_tank_light_mode;
+}
+
+/*
+ * set_sky_mode() get_sky_mode() store and log the code for sky light mode
+ */
+ 
+  int g_sky_mode = -1;
+
+void set_sky_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case sky_mode_off:
+        case sky_mode_day:
+        case sky_mode_dusk:
+        case sky_mode_night:
+        case sky_mode_auto:
+            g_sky_mode = a;
+            EEPROM.put(EEPROM_sky_mode, a);
+            write_log(fn, log_sky_mode, a);
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_sky_mode);
+        break;  
+    }
+}  // set_sky_mode()
+
+int get_sky_mode()
+{
+    if (g_sky_mode == -1)
+    {
+        EEPROM.get(EEPROM_sky_mode, g_sky_mode);
+        switch(g_sky_mode)
+        {
+            case sky_mode_off:
+            case sky_mode_day:
+            case sky_mode_dusk:
+            case sky_mode_night:
+            case sky_mode_auto:
+            break;
+            default:
+                g_sky_mode = sky_mode_off;
+                EEPROM.put(EEPROM_sky_mode, g_sky_mode);
+            break;
+        }
+        write_log(fn_var_init, log_sky_mode, g_sky_mode);
+    }
+    return g_sky_mode;
+}
+
+/*
+ * set_sky_period() get_sky_period() store and log the code for sky light perido when in sky_mode_auto
+ */
+ 
+  int g_sky_period = -1;
+
+void set_sky_period( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case sky_period_fast:
+        case sky_period_slow:
+        case sky_period_true:
+        case sky_period_demo:
+            g_sky_period = a;
+            EEPROM.put(EEPROM_sky_period, a);
+            write_log(fn, log_sky_period, a);
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_sky_period);
+        break;  
+    }
+}  // set_sky_period()
+
+int get_sky_period()
+{
+    if (g_sky_period == -1)
+    {
+        EEPROM.get(EEPROM_sky_period, g_sky_period);
+        switch(g_sky_period)
+        {
+            case sky_period_fast:
+            case sky_period_slow:
+            case sky_period_true:
+            case sky_period_demo:
+            break;
+            default:
+                g_sky_period = sky_period_demo;
+                EEPROM.put(EEPROM_sky_period, g_sky_period);
+            break;
+        }
+        write_log(fn_var_init, log_sky_period, g_sky_period);
+    }
+    return g_sky_period;
+}
+
+/*
+ * set_phonebox_mode() get_phonebox_mode() store and log the code for phone box light mode
+ */
+ 
+  int g_phonebox_mode = -1;
+
+void set_phonebox_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+    switch( a )
+    {
+        case phonebox_mode_on:
+        case phonebox_mode_off:
+        case phonebox_mode_auto:
+        //case phonebox_mode_code:
+            g_phonebox_mode = a;
+            EEPROM.put(EEPROM_phonebox_mode, a);
+            write_log(fn, log_phonebox_mode, a);
+        break;
+        
+        default:
+            write_log(fn, log_unexpected, a );
+            set_swfault(fn, swfault_phonebox_mode);
+        break;  
+    }
+}  // set_phonebox_mode()
+
+int get_phonebox_mode()
+{
+    if (g_phonebox_mode == -1)
+    {
+        EEPROM.get(EEPROM_phonebox_mode, g_phonebox_mode);
+        switch(g_phonebox_mode)
+        {
+            case phonebox_mode_on:
+            case phonebox_mode_off:
+            case phonebox_mode_auto:
+            //case phonebox_mode_code:
+            break;
+            default:
+                g_phonebox_mode = phonebox_mode_off;
+                EEPROM.put(EEPROM_phonebox_mode, g_phonebox_mode);
+            break;
+        }
+        write_log(fn_var_init, log_phonebox_mode, g_phonebox_mode);
+    }
+    return g_phonebox_mode;
+}
+
+/*
+ * set_drive_mode() stores and logs the drive control law
+ */
+ 
+//int g_route_pattern = route_pattern_long;
+  int g_drive_mode = -1;
+
+void set_drive_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch( a )
+    {
+        case drive_mode_null:
+        case drive_mode_voltage:
+        case drive_mode_current:
+        case drive_mode_direct:
+        case drive_mode_backemf:
+            g_drive_mode = a;
+            EEPROM.put(EEPROM_drive_mode, a);
+            write_log(fn, log_drive_mode, a);
+        break;
+        default:
+            write_log(fn_set_drive_mode, log_unexpected, a);
+            set_swfault(fn, swfault_drivemode);                   
+        break;
+    }
+}  // set_drive_mode()
+
+/* 
+ * get_drive_mode() returns the current drive mode
+ */
+ 
+int get_drive_mode()
+{
+    if ( g_drive_mode == -1 )
+    {
+        EEPROM.get(EEPROM_drive_mode, g_drive_mode);
+        switch(g_drive_mode)
+        {
+            case drive_mode_null:
+            case drive_mode_voltage:
+            case drive_mode_current:
+            case drive_mode_direct:  
+            case drive_mode_backemf:
+                // do nothing
+            break;
+            default:
+                g_drive_mode = drive_mode_current;
+                EEPROM.put(EEPROM_drive_mode, g_drive_mode);
+                //write_log(fn_get_drive_mode, log_drive_mode, g_drive_mode);
+            break;  
+        } 
+        write_log(fn_var_init, log_drive_mode, g_drive_mode);
+    }
+    return g_drive_mode;
+}
+
+
+/*
+ * set_startup_mode() stores and logs the startup mode
+ */
+ 
+  int g_startup_mode = -1;
+
+void set_startup_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch( a )
+    {
+        case startup_mode_wait:
+        case startup_mode_run:
+        case startup_mode_gather:
+            g_startup_mode = a;
+            write_log(fn, log_startup_mode, a);
+            EEPROM.put(EEPROM_startup_mode,a);
+            //write_lcd(fn, lcd_lower, a, lcd_label);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_startupmode); 
+        break;
+    }
+}  // set_startup_mode()
+
+/* 
+ * get_startup_mode() returns the startup drive mode
+ */
+ 
+int get_startup_mode()
+{
+    if ( g_startup_mode == -1 )
+    {
+        EEPROM.get(EEPROM_startup_mode, g_startup_mode);
+        switch(g_startup_mode)
+        {
+            case startup_mode_wait:
+            case startup_mode_gather:
+            case startup_mode_run:
+            break;
+            default:
+                g_startup_mode = startup_mode_wait;
+                EEPROM.put(EEPROM_startup_mode, g_startup_mode);
+                //write_log(fn, log_startup_mode, b);
+                //write_lcd(fn, lcd_lower, b, lcd_label);
+            break;
+        }      
+        write_log(fn_var_init, log_startup_mode, g_startup_mode);
+    }
+    return g_startup_mode;
+}  // get_startup_mode
+
+/*
+ * set_clock_mode() stores and logs the sound mode
+ */
+ 
+  int g_clock_mode = -1;
+
+void set_clock_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch( a )
+    {
+        case clock_mode_on:
+            queue_message(fn, message_set_clock_on);
+        break;
+        case clock_mode_off:
+            queue_message(fn, message_set_clock_off);
+        break;
+        case clock_mode_auto:
+            queue_message(fn, message_set_clock_auto);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_clock_mode); 
+        break;
+    }
+    if ( get_swfault() != 0 ) { return;  }
+    
+    g_clock_mode = a;
+    write_log(fn, log_clock_mode, a);
+    EEPROM.put(EEPROM_clock_mode,a);
+    //write_lcd(fn, lcd_lower, a, lcd_label);
+
+}  // set_clock_mode()
+
+/* 
+ * get_clock_mode() returns the startup drive mode
+ */
+ 
+int get_clock_mode()
+{
+    if ( g_clock_mode == -1 )
+    {
+        EEPROM.get(EEPROM_clock_mode, g_clock_mode);
+        switch(g_clock_mode)
+        {
+            case clock_mode_on:
+                queue_message(fn_get_clock_mode, message_set_clock_on);
+            break;
+            case clock_mode_off:
+                queue_message(fn_get_clock_mode, message_set_clock_off);
+            break;
+            case clock_mode_auto:
+                queue_message(fn_get_clock_mode, message_set_clock_auto);
+            break;
+            default:
+                g_clock_mode = clock_mode_off;
+                EEPROM.put(EEPROM_clock_mode, g_clock_mode);
+            break;
+        }      
+        write_log(fn_var_init, log_clock_mode, g_clock_mode);
+    }
+    return g_clock_mode;
+}  // get_clock_mode
+
+
+/*
+ * set_sound_mode() stores and logs the sound mode
+ */
+ 
+  int g_sound_mode = -1;
+
+void set_sound_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch( a )
+    {
+        case sound_mode_on:
+        case sound_mode_off:
+        case sound_mode_auto:
+            g_sound_mode = a;
+            write_log(fn, log_sound_mode, a);
+            EEPROM.put(EEPROM_sound_mode,a);
+            //write_lcd(fn, lcd_lower, a, lcd_label);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_sound_mode); 
+        break;
+    }
+}  // set_sound_mode()
+
+/* 
+ * get_sound_mode() returns the startup drive mode
+ */
+ 
+int get_sound_mode()
+{
+    if ( g_sound_mode == -1 )
+    {
+        EEPROM.get(EEPROM_sound_mode, g_sound_mode);
+        switch(g_sound_mode)
+        {
+            case sound_mode_on:
+            case sound_mode_off:
+            case sound_mode_auto:
+            break;
+            default:
+                g_sound_mode = sound_mode_off;
+                EEPROM.put(EEPROM_sound_mode, g_sound_mode);
+            break;
+            write_log(fn_var_init, log_sound_mode, g_sound_mode);
+        }      
+    }
+    return g_sound_mode;
+}  // get_sound_mode
+
+/*
+ * set_activation_mode() stores and logs the activation mode
+ */
+ 
+  int g_activation_mode = -1;
+
+void set_activation_mode( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    switch( a )
+    {
+        case activation_mode_always:
+        case activation_mode_daylight:
+        case activation_mode_shadow:
+            g_activation_mode = a;
+            write_log(fn, log_activation_mode, a);
+            EEPROM.put(EEPROM_activation_mode,a);
+            //write_lcd(fn, lcd_lower, a, lcd_label);
+        break;
+        default:
+            write_log(fn, log_unexpected, a);
+            set_swfault(fn, swfault_activation_mode); 
+        break;
+    }
+}  // set_activation_mode()
+
+/* 
+ * get_activation_mode() returns the startup drive mode
+ */
+ 
+int get_activation_mode()
+{
+    if ( g_activation_mode == -1 )
+    {
+        EEPROM.get(EEPROM_activation_mode, g_activation_mode);
+        switch(g_activation_mode)
+        {
+        case activation_mode_always:
+        case activation_mode_daylight:
+        case activation_mode_shadow:
+            break;
+            default:
+                g_activation_mode = activation_mode_always;
+                EEPROM.put(EEPROM_activation_mode, g_activation_mode);
+                //write_log(fn, log_activation_mode, b);
+                //write_lcd(fn, lcd_lower, b, lcd_label);
+            break;
+        }      
+        write_log(fn_var_init, log_activation_mode, g_activation_mode);
+    }
+    return g_activation_mode;
+}  // get_activation_mode
+
+
+/*
+ * set_ui_state() records the ui state flag
+ */
+
+  int g_ui_state = ui_state_idle;
+
+void set_ui_state( int fn, int a )
+{
+    // needs to work if swfault
+    //if ( get_swfault() != 0 ) { return;  }
+
+    switch(a)
+    {
+        case ui_state_idle:
+            // when switch to idle, display main state
+            write_lcd(fn, lcd_upper, get_main_state(), lcd_label);
+        case ui_state_param:
+        case ui_state_value:
+        case ui_state_setidle:
+        case ui_state_showfault:
+            g_ui_state = a;
+            write_log(fn, log_ui_state, a);
+        break;
+        default:
+            write_log(fn_set_ui_state, log_unexpected, a);
+            set_swfault(fn, swfault_uistate); 
+        break;
+    }            
+}  // set_ui_state()
+
+/* 
+ * get_ui_state() returns the ui state flag
+ */
+ 
+int get_ui_state()
+{
+    // needs to work if swfault
+    return g_ui_state;
+}
+
+
+/*
+ * set_main_state() stores the main_state
+ *
+ * and sets the dwell timer which is used for several state transitions
+ *
+ */
+ 
+int g_main_state = main_state_poweron;
+int g_next_state = 0;
+unsigned long g_main_state_dwell_start = 0;
+unsigned long g_loops = 0;
+
+void set_main_state( int fn, int code )
+{
+    unsigned long loops_sec;
+
+    if (get_swfault() != 0 ) { code = main_state_swfault; }
+
+    switch( code )
+    {
+        case main_state_init:
+        case main_state_prestart:
+        case main_state_findroute:
+        case main_state_noroute:
+        case main_state_waithalf:
+        case main_state_gathering:
+        case main_state_setpath:
+        case main_state_unsetpath:
+        case main_state_start:
+        case main_state_stalled:
+        case main_state_run:
+        case main_state_missing:
+        case main_state_stop:
+        case main_state_overrun:
+        case main_state_setback:
+        case main_state_done:
+        case main_state_startsound:
+        case main_state_failed:
+        case main_state_testsky:
+        case main_state_testswfault:
+        case main_state_testdrive:
+        case main_state_testtraction:
+        case main_state_testsignals:
+        case main_state_testdetectors:
+        case main_state_testpoints:
+        case main_state_testtracks:
+        case main_state_testrelays:
+        case main_state_testinputs:
+        case main_state_testADCchannels:
+        case main_state_testcolours:
+        case main_state_waitsound:
+        case main_state_poweron:
+        case main_state_testcleaning:
+        case main_state_testsounds:
+        case main_state_waitout:
+        case main_state_paused:
+        case main_state_swfault:
+            g_main_state = code;
+            g_next_state = code;
+
+            loops_sec = millis() - g_main_state_dwell_start;
+            loops_sec = loops_sec / 1000;
+            //if (! logging_paused() )
+            //{
+                if ( loops_sec > 1 )
+                {
+                    loops_sec = g_loops / loops_sec;
+                    loops_sec = loops_sec / 1000;
+                    write_log(fn, log_loops_sec, loops_sec);
+                }
+            //}
+            g_main_state_dwell_start = millis();
+            g_loops = 0;
+            write_log(fn, log_main_state, g_main_state);
+            if ( get_ui_state() == ui_state_idle )
+            {
+                write_lcd(fn, lcd_upper, g_main_state, lcd_label);
+            }
+        break;
+        
+        default:
+            g_main_state = main_state_swfault;
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_main_state);
+        break;
+    }
+}
+
+int get_main_state()
+{
+    // must work when get_swfault() != 0
+    return g_main_state;
+}
+
+/*
+ * get_main_state_dwell_ms() returns ms since set_main_state() was called, that is, how many ms have we been in this state
+ */
+
+unsigned long get_main_state_dwell_ms()
+{
+   return ( millis() - g_main_state_dwell_start );
+}
+
+/*
+ * set_next_state() is used to request a state change when next safe to change
+ * get_next_state() is read by main loop in those states which are manually commanded 
+ */
+
+void set_next_state( int fn, int code )
+{
+
+    if ( get_swfault() != 0 ) { return; }
+
+    switch( code )
+    {
+        case main_state_init:
+        case main_state_waithalf:  // must be able to set wait for startup
+        case main_state_done:  // to restart after paused for missing/stalled
+
+        case main_state_testsky:
+        case main_state_testswfault:
+        case main_state_findroute:
+        case main_state_testdrive:
+        case main_state_testtraction:
+        case main_state_testsignals:
+        case main_state_testdetectors:
+        case main_state_testpoints:
+        case main_state_testtracks:
+        case main_state_testrelays:
+        case main_state_testinputs:
+        case main_state_testADCchannels:
+        case main_state_testcolours:
+        case main_state_testcleaning:
+        case main_state_testsounds:
+        case main_state_paused:
+            g_next_state = code;
+            write_log(fn, log_next_state, g_next_state);
+            //write_lcd(fn, lcd_upper, g_main_state, lcd_label);
+        break;
+        
+        default:
+            g_main_state = main_state_swfault;
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_next_state);
+        break;
+    }
+}
+
+int get_next_state( )
+{
+    return g_next_state;
+}
+
+/*
+ * set_gather_state() & get_gather_state() store & retrieve gathering state flag
+ */
+
+int g_gather_state = gather_state_init;
+
+void set_gather_state( int fn, int code )
+{
+
+    if ( get_swfault() != 0 ) { return; }
+
+    switch( code )
+    {
+        case gather_state_row:
+        case gather_state_empty:
+        case gather_state_found:
+        case gather_state_failed:
+        case gather_state_immobile:
+        case gather_state_occupied:
+            write_lcd(fn, lcd_lower, code, lcd_label);  
+        case gather_state_init:
+        case gather_state_next:
+        case gather_state_trundle:
+        case gather_state_done:
+            g_gather_state = code;
+            write_log(fn, log_gather_state, g_gather_state);
+        break;
+        
+        default:
+            g_gather_state = main_state_swfault;
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_gather_state);
+        break;
+    }
+}
+
+int get_gather_state()
+{
+    return g_gather_state;
+}
+
+
+/*
+ * set_route_state() records state of route finding.
+ *                   used for communication between  main loop & get_route()
+ */
+int g_route_state = route_state_init;
+
+void set_route_state( int fn, int code )
+{
+    if ( get_swfault() != 0 ) { return; } 
+
+    switch( code )
+    {
+        case route_state_init:
+        case route_state_finding:
+            g_route_state = code;
+        break;
+        case route_state_found:
+        case route_state_notfound:
+        case route_state_noroute:
+            g_route_state = code;
+            write_log(fn, log_route_state, g_route_state);
+        break;
+
+        default:
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_route_state);
+        break;
+    }
+}
+
+int get_route_state( )
+{
+    return g_route_state;
+}
+
+/*
+ * set_runfrom(), set_runto() record route found by get_route()
+ */
+int g_runfrom = 0;
+
+void set_runfrom( int fn, int code )
+{
+    if ( get_swfault() != 0 ) { return; } 
+
+    switch( code )
+    {
+        case pin_d12:
+        case pin_d13:
+        case pin_d14:
+        case pin_d15:
+        case pin_d16:
+        case pin_d17:
+        case pin_d18:
+        case pin_d19:
+        case pin_d20:
+        case pin_d21:
+            g_runfrom = code;
+            write_log(fn, log_runfrom, code);
+        break;
+
+        default:
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_runfrom);
+        break;
+    }
+}
+
+int get_runfrom()
+{
+    return g_runfrom;
+}
+
+int g_runto = 0;
+
+void set_runto( int fn, int code )
+{
+    if ( get_swfault() != 0 ) { return; } 
+
+    switch( code )
+    {
+        case pin_d12:
+        case pin_d13:
+        case pin_d14:
+        case pin_d15:
+        case pin_d16:
+        case pin_d17:
+        case pin_d18:
+        case pin_d19:
+        case pin_d20:
+        case pin_d21:
+            g_runto = code;
+            write_log(fn, log_runto, code);
+        break;
+
+        default:
+            write_log(fn, log_unexpected, code);
+            set_swfault(fn, swfault_g_runto);
+        break;
+    }
+}
+
+int get_runto()
+{
+    return g_runto;
+}
+
+/*
+ * set_drive_direct() & get_drive_direct() stores and return the speed setting
+ */
+ 
+  int g_drive_direct = -1;
+
+void set_drive_direct( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_drive_direct = a;
+        write_log(fn, log_drive_direct, a);
+        EEPROM.put(EEPROM_drive_direct, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_drive_direct); 
+    }                    
+
+}  // set_drive_direct()
+ 
+int get_drive_direct()
+{
+    if ( g_drive_direct == -1 )
+    {
+        EEPROM.get(EEPROM_drive_direct, g_drive_direct);
+        if (( g_drive_direct <= 0 ) || ( g_drive_direct >= 255 ))
+        {  g_drive_direct = 127; }
+        write_log(fn_var_init, log_drive_direct, g_drive_direct);
+    }
+    return g_drive_direct;
+}
+
+/*
+ * set_drive_Volt() & get_drive_Volt() stores and return the speed setting
+ */
+ 
+  int g_drive_Volt = -1;
+
+void set_drive_Volt( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_drive_Volt = a;
+        write_log(fn, log_drive_Volt, a);
+        EEPROM.put(EEPROM_drive_Volt, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_drive_Volt); 
+    }                    
+
+}  // set_drive_Volt()
+ 
+int get_drive_Volt()
+{
+    if ( g_drive_Volt == -1 )
+    {
+        EEPROM.get(EEPROM_drive_Volt, g_drive_Volt);
+        if (( g_drive_Volt <= 0 ) || ( g_drive_Volt >= 255 ))
+        {  g_drive_Volt = 127; }
+        write_log(fn_var_init, log_drive_Volt, g_drive_Volt);
+    }
+    return g_drive_Volt;
+}
+
+/*
+ * set_drive_emf() & get_drive_emf() stores and return the EMF speed setting
+ */
+ 
+  int g_drive_EMF = -1;
+
+void set_drive_emf( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a < 255) && ( a > 0))
+    {
+        g_drive_EMF = a;
+        write_log(fn, log_drive_emf, a);
+        EEPROM.put(EEPROM_drive_emf, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_drive_emf); 
+    }                    
+
+}  // set_drive_emf()
+ 
+int get_drive_emf()
+{
+    if ( g_drive_EMF == -1 )
+    {
+        EEPROM.get(EEPROM_drive_emf, g_drive_EMF);
+        if (( g_drive_EMF < 0 ) || ( g_drive_EMF > 255 ))
+        {  g_drive_EMF = 64; }
+        write_log(fn_var_init, log_drive_emf, g_drive_EMF);
+    }
+    return g_drive_EMF;
+}
+
+/*
+ * set_landing_trigger() & get_landing_trigger() stores and return the speed setting
+ */
+ 
+  int g_landing_trigger = -1;
+
+void set_landing_trigger( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_landing_trigger = a;
+        write_log(fn, log_landing_trigger, a);
+        EEPROM.put(EEPROM_landing_trigger, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_landing_trigger); 
+    }                    
+
+}  // set_landing_trigger()
+ 
+int get_landing_trigger()
+{
+    if ( g_landing_trigger == -1 )
+    {
+        EEPROM.get(EEPROM_landing_trigger, g_landing_trigger);
+        if (( g_landing_trigger <= 0 ) || ( g_landing_trigger >= 255 ))
+        {  g_landing_trigger = 70; }
+        write_log(fn_var_init, log_landing_trigger, g_landing_trigger);
+    }
+    return g_landing_trigger;
+}
+
+/*
+ * set_landing_slope() & get_landing_slope() stores and return the speed setting
+ */
+ 
+  int g_landing_slope = -1;
+
+void set_landing_slope( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_landing_slope = a;
+        write_log(fn, log_landing_slope, a);
+        EEPROM.put(EEPROM_landing_slope, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_landing_slope); 
+    }                    
+
+}  // set_landing_slope()
+ 
+int get_landing_slope()
+{
+    if ( g_landing_slope == -1 )
+    {
+        EEPROM.get(EEPROM_landing_slope, g_landing_slope);
+        if (( g_landing_slope <= 0 ) || ( g_landing_slope >= 255 ))
+        { g_landing_slope = 70;  }
+        write_log(fn_var_init, log_landing_slope, g_landing_slope);
+    }
+    return g_landing_slope;
+}
+
+/*
+ * set_launch_ramp() & get_launch_ramp() stores and return the speed setting
+ */
+ 
+  int g_launch_ramp = -1;
+
+void set_launch_ramp( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_launch_ramp = a;
+        write_log(fn, log_launch_ramp, a);
+        EEPROM.put(EEPROM_launch_ramp, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_launch_ramp); 
+    }                    
+
+}  // set_launch_ramp()
+ 
+int get_launch_ramp()
+{
+    if ( g_launch_ramp == -1 )
+    {
+        EEPROM.get(EEPROM_launch_ramp, g_launch_ramp);
+        if (( g_launch_ramp <= 0 ) || ( g_launch_ramp >= 255 ))
+        {  g_launch_ramp = 70;  }
+        write_log(fn_var_init, log_launch_ramp, g_launch_ramp);
+    }
+    return g_launch_ramp;
+}
+
+/*
+ * set_landing_min() & get_landing_min() stores and return the speed setting
+ */
+ 
+  int g_landing_min = -1;
+
+void set_landing_min( int fn, int a )
+{
+    if ( get_swfault() != 0 ) { return;  }
+
+    if ((a <= 255) && ( a >= 0))
+    {
+        g_landing_min = a;
+        write_log(fn, log_landing_min, a);
+        EEPROM.put(EEPROM_landing_min, a);
+    } 
+    else
+    {
+        write_log(fn, log_unexpected, a);
+        set_swfault(fn, swfault_landing_min); 
+    }                    
+
+}  // set_landing_min()
+ 
+int get_landing_min()
+{
+    if ( g_landing_min == -1 )
+    {
+        EEPROM.get(EEPROM_landing_min, g_landing_min);
+        if (( g_landing_min <= 0 ) || ( g_landing_min >= 255 ))
+        {  g_landing_min = 70;  }
+        write_log(fn_var_init, log_landing_min, g_landing_min);
+    }
+    return g_landing_min;
+}

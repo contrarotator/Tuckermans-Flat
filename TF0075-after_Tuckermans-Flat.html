@@ -1,0 +1,1042 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://www.w3schools.com/lib/w3.css">
+
+<style>
+.idtrk    { fill:black;  font-size:10; visibility:visible; }
+.idpnt    { fill:blue;   font-size:10; visibility:visible; }
+.iddet    { fill:green;  font-size:10; visibility:visible; }
+.idnum    { fill:green;  font-size:10; visibility:visible; }
+.idsig    { fill:tomato; font-size:10; visibility:hidden; }
+.idnod    { fill:darkblue; font-size:10; visibility:visible; }
+.idtst    { fill:black;                visibility:visible; }
+.idrun    { fill:darkviolet;           visibility:visible; }
+.track    {                        stroke:black;            stroke-width:3  }
+.detector { fill:rgb(224,224,224); stroke:green;            stroke-width:3  } 
+.signal   { fill:rgb(224,224,224); stroke:tomato;           stroke-width:3 ; visibility:hidden; } 
+.pntarm   {                        stroke:black;            stroke-width:1  } 
+.lscliff  { fill:brown;            stroke:brown;            stroke-width:6; } 
+/* .lscliff  {                        stroke:brown;            stroke-width:4; stroke-dasharray: 2 2; } */
+
+</style>
+
+
+<title> Tuckermans Flat </title>
+</head>
+<!-- <body onload="on_load()"> -->
+<body>
+<div id="id_body-container" class="w3-container w3-margin">
+  <div class="w3-panel w3-margin w3-pale-blue"><h1>Tuckermans Flat</h1></div>
+  <!-- 
+  <div class="w3-row w3-margin" style="margin:auto;text-align:center;">
+
+    <a id="id_data1"  style="background-color:tomato"       class="w3-btn w3-border w3-border-red w3-round-xxlarge" href="http://192.168.0.110/:557:313" target="_blank" >Raw Data</a>
+    <a id="id_data2"  style="background-color:tomato"       class="w3-btn w3-border w3-border-red w3-round-xxlarge" href="http://192.168.0.110/:557:311" target="_blank" >Log Text</a>
+    <a id="id_data3"  style="background-color:tomato"       class="w3-btn w3-border w3-border-red w3-round-xxlarge" href="http://192.168.0.110/:557:314" target="_blank" >Labels</a>
+  </div>
+  <div id="id_labelwindow" class="w3-row w3-margin" style="margin:auto;text-align:center;display:block" >
+    <a id="id_labeltext" > Configuration will load at first refresh </a>
+  </div>
+  -->
+  <div id="id_svg_container" class="w3-row w3-margin">
+  <svg id="id_box" viewBox="0 0 1000 300" >
+  <rect x="0" y="0" width="1000" height="300" style="fill:lightgray" />
+  <!-- elements fixed visibility -->
+  <!--
+  <line    x1="000" y1="137" x2="700"  y2="137"    class="lscliff" />
+
+  <line    x1="300" y1="190" x2="1000" y2="190"    class="lscliff" />
+
+  <line    x1="300" y1="350" x2="1000" y2="350"    class="lscliff" />   
+
+  <line    x1="000" y1="290" x2="700"  y2="290"    class="lscliff" />   
+ -->
+  <!-- track sections  -->
+  <line id="id_t01" x1="050" y1="080" x2="300" y2="080"    class="track" />
+  <text              x="060"  y="070"                      class="idtrk" >t01</text>
+  <line id="id_t02" x1="400" y1="080" x2="700" y2="080"    class="track" />
+  <text              x="550"  y="060"                      class="idtrk" >t02</text>
+  <line id="id_t03" x1="720" y1="080" x2="950" y2="080"    class="track" />
+  <text              x="930"  y="070"                      class="idtrk" >t03</text>
+  <line id="id_b32" x1="700" y1="080" x2="720" y2="080"    class="pntarm" /> 
+  <text              x="700"  y="070"                      class="idpnt" >b32</text>
+
+  <line id="id_t04" x1="400" y1="150" x2="700" y2="150"    class="track"  />
+  <text              x="500"  y="140"                      class="idtrk" >t04</text>
+  
+  <line id="id_t05" x1="050" y1="220" x2="290" y2="220"    class="track" />
+  <text              x="060"  y="210"                      class="idtrk" >t05</text>
+  <line id="id_t06" x1="310" y1="220" x2="700" y2="220"    class="track" />
+  <text              x="450"  y="210"                      class="idtrk" >t06</text>
+  <line id="id_b33" x1="290" y1="220" x2="310" y2="220"    class="pntarm" /> 
+  <text              x="290"  y="240"                      class="idpnt" >b33</text>
+  <line id="id_t07" x1="800" y1="220" x2="950" y2="220"    class="track" />
+  <text              x="930"  y="210"                      class="idtrk" >t07</text>
+
+  <line id="id_p08" x1="300" y1="080" x2="400" y2="080"    class="pntarm" /> 
+  <text              x="330"  y="070"                      class="idpnt" >p08</text>
+  <line id="id_p09" x1="300" y1="080" x2="400" y2="150"    class="pntarm" /> 
+  <text              x="330"  y="150"                      class="idpnt" >p09</text>
+  <line id="id_p10" x1="700" y1="220" x2="800" y2="220"    class="pntarm" /> 
+  <text              x="735"  y="160"                      class="idpnt" >p10</text> 
+  <line id="id_p11" x1="800" y1="220" x2="700" y2="150"    class="pntarm" />
+  <text              x="735"  y="240"                      class="idpnt" >p11</text>
+
+  <!-- detectors -->
+  <circle id="id_d12" cx="100"  cy="080" r="10" class="detector" />
+  <text                x="090"   y="065"        class="iddet" >Terminal</text>
+  <text                x="090"   y="050"        class="idnum" >d12</text>
+  <circle id="id_d13" cx="450"  cy="080" r="10" class="detector" />
+  <text                x="425"   y="065"        class="iddet" >Rockface</text>
+  <text                x="425"   y="050"        class="idnum" >d13</text>
+  <circle id="id_d14" cx="650"  cy="080" r="10" class="detector" />
+  <text                x="630"   y="065"        class="iddet" >Depot</text>
+  <text                x="630"   y="050"        class="idnum" >d14</text>
+  <circle id="id_d15" cx="900"  cy="080" r="10" class="detector" />
+  <text                x="865"   y="065"        class="iddet" >Platform</text>
+  <text                x="865"   y="050"        class="idnum" >d15</text>
+  <circle id="id_d16" cx="450"  cy="150" r="10" class="detector" />
+  <text                x="440"   y="135"        class="iddet" >X term</text>
+  <text                x="440"   y="120"        class="idnum" >d16</text>
+  <circle id="id_d17" cx="650"  cy="150" r="10" class="detector" />
+  <text                x="640"   y="135"        class="iddet" >X lake</text>
+  <text                x="640"   y="120"        class="idnum" >d17</text>
+  <circle id="id_d18" cx="100"  cy="220" r="10" class="detector" />
+  <text                x="090"   y="205"        class="iddet" >Warehouse</text>
+  <text                x="090"   y="185"        class="idnum" >d18</text>
+  <circle id="id_d20" cx="650"  cy="220" r="10" class="detector" />
+  <text                x="630"   y="205"        class="iddet" >Camp</text>
+  <text                x="630"   y="185"        class="idnum" >d20</text>
+  <circle id="id_d19" cx="350"  cy="220" r="10" class="detector" />
+  <text                x="330"   y="205"        class="iddet" >Forest</text>
+  <text                x="330"   y="185"        class="idnum" >d19</text>
+  <circle id="id_d21" cx="900"  cy="220" r="10" class="detector" />
+  <text                x="885"   y="205"        class="iddet" >Lake</text>
+  <text                x="885"   y="185"        class="idnum" >d21</text>
+
+  <!-- signals -->
+
+  <circle id="id_s22" cx="140"  cy="080" r="10" class="signal" />
+  <text                x="135"   y="065"        class="idsig" >s22</text>
+  <circle id="id_s23" cx="490"  cy="080" r="10" class="signal" />
+  <text                x="485"   y="065"        class="idsig" >s23</text>
+  <circle id="id_s24" cx="610"  cy="080" r="10" class="signal" />
+  <text                x="605"   y="065"        class="idsig" >s24</text>
+  <circle id="id_s25" cx="865"  cy="080" r="10" class="signal" />
+  <text                x="860"   y="065"        class="idsig" >s25</text>
+  <circle id="id_s26" cx="490"  cy="165" r="10" class="signal" />
+  <text                x="505"   y="170"        class="idsig" >s26</text>
+  <circle id="id_s27" cx="610"  cy="130" r="10" class="signal" />
+  <text                x="565"   y="135"        class="idsig" >s27</text>
+  <circle id="id_s25" cx="140"  cy="215" r="10" class="signal" />
+  <text                x="135"   y="240"        class="idsig" >s28</text>
+  <circle id="id_s28" cx="390"  cy="215" r="10" class="signal" />
+  <text                x="385"   y="240"        class="idsig" >s29</text>
+  <circle id="id_s26" cx="610"  cy="215" r="10" class="signal" />
+  <text                x="605"   y="240"        class="idsig" >s30</text>
+  <circle id="id_s27" cx="865"  cy="215" r="10" class="signal" />
+  <text                x="860"   y="240"        class="idsig" >s31</text>
+
+   
+  <!--
+  <circle id="id_s28" cx="025"  cy="040" r="10" class="signal" />
+  <text                x="040"   y="045"        class="idsig" >s28-30</text>
+  <circle id="id_s31" cx="025"  cy="150" r="10" class="signal" />
+  <text                x="040"   y="155"        class="idsig" >s31-33</text>
+  <circle id="id_s34" cx="025"  cy="260" r="10" class="signal" />
+  <text                x="040"   y="265"        class="idsig" >s34-36</text>
+  <circle id="id_s37" cx="975"  cy="040" r="10" class="signal" />
+  <text                x="905"   y="045"        class="idsig" >s37-39</text>
+  <circle id="id_s40" cx="975"  cy="150" r="10" class="signal" />
+  <text                x="905"   y="155"        class="idsig" >s40-42</text>
+  <circle id="id_s43" cx="975"  cy="260" r="10" class="signal" />
+  <text                x="905"   y="265"        class="idsig" >s43-45</text>
+  -->  
+  </svg>
+  
+  </div> <!-- id_svg_container -->
+  
+
+    
+  <div id="id_displays" class="w3-row w3-margin" style="margin:auto;text-align:center;">
+      <p>Display IDs:
+      <input type="checkbox" id="id_chkbox_show_idtrk" onclick="do_chkbox_show_click('idtrk')" checked > Tracks
+      <input type="checkbox" id="id_chkbox_show_iddet" onclick="do_chkbox_show_click('iddet')" checked > Locations
+      <input type="checkbox" id="id_chkbox_show_idnum" onclick="do_chkbox_show_click('idnum')" unchecked > Detectors
+      <input type="checkbox" id="id_chkbox_show_idpnt" onclick="do_chkbox_show_click('idpnt')" checked > Points
+      <input type="checkbox" id="id_chkbox_show_idsig" onclick="do_chkbox_show_click('idsig')" checked > Signals
+      </p>
+
+      <input type="checkbox" id="id_state_chkbox" onclick="do_chkbox_click('id_state')" unchecked > State
+      <input type="checkbox" id="id_layout_chkbox" onclick="do_chkbox_click('id_layout')" > Layout
+      <input type="checkbox" id="id_route_chkbox" onclick="do_chkbox_click('id_route')" > Route
+      <input type="checkbox" id="id_path_chkbox" onclick="do_chkbox_click('id_path')"  > Path
+      <input type="checkbox" id="id_traction_chkbox" onclick="do_chkbox_click('id_traction')" > Traction
+      <input type="checkbox" id="id_settings_chkbox" onclick="do_chkbox_click('id_settings')" > Settings
+      <input type="checkbox" id="id_stats_chkbox" onclick="do_chkbox_click('id_stats')"  > Stats
+      <input type="checkbox" id="id_adjust_chkbox" onclick="do_chkbox_click('id_adjust')"; > Adjustments
+      <input type="checkbox" id="id_updates_chkbox" onclick="do_chkbox_click('id_updates')" > Updates
+      <input type="checkbox" id="id_clientlog_chkbox" onclick="do_chkbox_click('id_clientlog')" > Client Log
+      <input type="checkbox" id="id_howto_chkbox" onclick="do_chkbox_click('id_howto')" unchecked > How To
+  </div> <!-- id_displays -->
+  
+  <div id="id_state_window" style="display:none" >
+    <div id="id_501_run" class="w3-row w3-margin" style="margin:auto;text-align:left;">
+      <div class="w3-col m2">
+        <p>Run states:</p>
+      </div>
+      <div class="w3-col m3">
+        <button id="id_665" class="w3-btn  w3-border w3-border-red w3-round-xxlarge" style="background-color:coral" onclick="set_click(reel_pause_button,pause_trigger)">Pause</button>
+        <button id="id_507" class="w3-btn  w3-border w3-border-red w3-round-xxlarge" style="background-color:coral" onclick="set_click(reel_user_button,trigger_ON)">Go</button>
+        <button id="id_508" class="w3-btn w3-light-blue w3-border w3-border-red w3-round-xxlarge" onclick="set_click(reel_adjust_button,trigger_ON)" >Test</button>
+      </div>
+      <div class="w3-col m7">
+        <!-- reel_state -->
+        <a id="id_501_150" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Pause       </a>
+        <a id="id_501_151" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Setup       </a>
+        <a id="id_501_152" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Collecting  </a>
+        <a id="id_501_153" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Prewait     </a>
+        <a id="id_501_154" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Wait Schedule</a>
+        <a id="id_501_149" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Wait Layout</a>
+        <a id="id_501_155" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Prestart    </a>
+        <a id="id_501_156" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Start       </a>
+        <a id="id_501_158" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Run         </a>
+        <a id="id_501_159" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Stop        </a>
+      </div>
+    </div> <!-- id_501_run -->
+  
+    <div id="id_501_fixes" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none">
+      <div class="w3-col m2">
+        <p>Fix states:</p>
+      </div>
+      <div class="w3-col m3">
+        &nbsp;
+      </div>
+      <div class="w3-col m7">
+        <a id="id_501_157" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Stalled     </a>
+        <a id="id_501_160" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Missing     </a>
+        <a id="id_501_161" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Overrun     </a>
+        <a id="id_501_162" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >Set Back    </a>
+        <a id="id_501_172" style="margin:4px;background-color:cornflowerblue" class="w3-btn w3-round" >SWFault     </a>
+      </div>
+    </div> <!-- id_501_fixes -->
+
+    <div id="id_501_tests" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;"  >
+      <div class="w3-col m2">
+        <p>Test states:</p>
+      </div>
+      <div class="w3-col m3">
+        &nbsp;
+      </div>
+      <div class="w3-col m7">
+        <a id="id_501_163" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,163)" >TestLEDs    </a>
+        <a id="id_501_164" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,164)" >TestSignals </a>
+        <a id="id_501_165" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,165)" >TestCrossings</a>
+        <a id="id_501_166" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,166)" >TestTROut   </a>
+        <a id="id_501_167" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,167)" >TestSpeed   </a>
+        <a id="id_501_168" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,168)" >TestPoints  </a>
+        <a id="id_501_169" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,169)" >TestServos  </a>
+        <a id="id_501_170" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,170)" >Testdetectors </a>
+        <a id="id_501_171" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,171)" >TestPower   </a>
+        <a id="id_501_148" style="margin:4px;background-color:steelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(501,148)" >AdjustServos </a>
+      </div>
+    </div> <!-- id_501_tests -->
+  </div> <!-- id_state_window -->
+  
+  <div id="id_layout_window" style="display:none" >
+
+    <div id="id_layout" class="w3-row w3-margin" style="margin:auto;text-align:left;">
+    <div class="w3-col m2">
+      <p>Layout:</p>
+    </div>
+    <div class="w3-col m3">
+      <!-- reel_layout_mode -->
+      <a id="id_509_275" style="margin:4px;background-color:indianred"     class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(509,275)" >Layout Mode Auto</a>
+      <a id="id_509_276" style="margin:4px;background-color:indianred"     class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(509,276)" >Layout Mode Manual</a>
+    </div>
+    <div class="w3-col m1" >
+      <!-- reel_layout_active -->
+      <a id="id_636_305" style="margin:4px;background-color:salmon"        class="w3-btn w3-round" >Busy    </a>
+      <a id="id_636_306" style="margin:4px;background-color:salmon"        class="w3-btn w3-round" >Free    </a>
+    </div>
+    <div class="w3-col m6" >
+      <!-- reel_layout_jobid -->
+      <a id="id_550_292" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Begin    </a>
+      <a id="id_550_294" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Wave     </a>
+      <a id="id_550_295" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Flag     </a>
+      <a id="id_550_296" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Tank     </a>
+      <a id="id_550_297" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Tunnel N </a>
+      <a id="id_550_298" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Tunnel SW</a>
+      <a id="id_550_299" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >Sky      </a>
+      <a id="id_550_300" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >DHCP     </a>
+      <a id="id_550_293" style="margin:4px;background-color:darkgoldenrod" class="w3-btn w3-round" >End      </a>
+    </div>
+  </div> <!-- id_layout  -->
+
+    <div id="id_layout_manual" class="w3-row w3-margin" style="margin:auto;text-align:left;">
+    <div class="w3-col m2">
+      &nbsp;
+    </div>
+    <div class="w3-col m3">
+      &nbsp;
+    </div>
+    <div class="w3-col m7" >
+      <a style="margin:4px;background-color:darkolivegreen" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(600,220)" >Tank ON</a>
+      <a style="margin:4px;background-color:darkolivegreen" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(600,221)" >Tank OFF</a>
+      <a style="margin:4px;background-color:darkolivegreen" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(527,244)" >Flag Up</a>
+      <a style="margin:4px;background-color:darkolivegreen" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(527,246)" >Flag Down</a>
+    </div>
+    <div class="w3-col m2">
+      &nbsp;
+    </div>
+    <div class="w3-col m3">
+      &nbsp;
+    </div>
+    <div class="w3-col m7" >
+      <a style="margin:4px;background-color:burlywood" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(517,30)" >Wave East</a>
+      <a style="margin:4px;background-color:burlywood" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(517,90)" >Wave South</a>
+      <a style="margin:4px;background-color:burlywood" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(517,150)" >Wave Front</a>
+    </div>
+    <div class="w3-col m2">
+      &nbsp;
+    </div>
+    <div class="w3-col m3">
+      &nbsp;
+    </div>
+    <div class="w3-col m7" >
+      <a style="margin:4px;background-color:peachpuff" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(530,55)" >Tank Full</a>
+      <a style="margin:4px;background-color:peachpuff" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(530,90)" >Tank Half</a>
+      <a style="margin:4px;background-color:peachpuff" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(530,125)" >Tank Empty</a>
+    </div>
+    <div class="w3-col m2">
+      &nbsp;
+    </div>
+    <div class="w3-col m3">
+      &nbsp;
+    </div>
+    <div class="w3-col m7" >
+      <a id="id_652_326" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,326)" >Sky Off</a>
+      <a id="id_652_327" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,327)" >Sky On</a>
+      <a id="id_652_322" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,322)" >Day</a>
+      <a id="id_652_324" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,324)" >Dusk</a>
+      <a id="id_652_325" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,325)" >Night</a>
+      <a id="id_652_323" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(652,323)" >Dawn</a>
+    </div>
+    <div class="w3-col m2">
+      &nbsp;
+    </div>
+    <div class="w3-col m3">
+      &nbsp;
+    </div>
+    <div class="w3-col m7" >
+      <a style="margin:4px;background-color:royalblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(600,220)" >Tunnel N Flash</a>
+      <a style="margin:4px;background-color:royalblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(600,221)" >Tunnel SW Flash</a>
+    </div>
+  </div>  <!-- id_layout_manual -->
+  </div> <!-- id_layout_window -->
+  
+  <div id="id_route_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;" >
+    <div class="w3-col m2">
+      <p>Route Plan:</p>
+    </div>
+    <div class="w3-col m3">
+      <a id="id_630_208" style="margin:4px;background-color:mediumaquamarine" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(630,208)"> Route Mode Auto </a>
+      <a id="id_630_209" style="margin:4px;background-color:mediumaquamarine" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(630,209)"> Route Mode Manual </a>
+     </div>
+     <div id="id_route_auto" class="w3-col m7" style="display:none;" >
+       <!-- reel_route_plan -->
+      <a id="id_531_210" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Tramsafe</a>
+      <a id="id_531_211" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Crossover Y</a>
+      <a id="id_531_212" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Clockwise</a>
+      <a id="id_531_213" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Anticlockwise </a>
+      <a id="id_531_214" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Parallel E-W</a>
+      <a id="id_531_215" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Over and under</a>
+      <a id="id_531_216" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Bottom crossover</a>
+      <a id="id_531_217" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Bottom Y pattern</a>
+      <a id="id_531_218" style="margin:4px;background-color:darkseagreen" class="w3-btn w3-round" >Alternating-Circle</a>
+    </div> <!-- id_route_auto -->
+    <div id="id_route_manual" class="w3-col m7" style="display:none;" >
+      <label for="id_pathfrom">From:</label>
+      <select name="id_pathfrom" id="id_pathfrom" oninput="pathfrom_click()">
+        <option value=227 >NE</option>
+        <option value=228 >NW</option>
+        <option value=229 >SE</option>
+        <option value=230 >SW</option>
+        <option value=231 >BC</option>
+        <option value=232 >CE</option>
+        <option value=233 >Null</option>
+      </select> 
+      <label for="id_pathto">To:</label>
+      <select name="id_pathto" id="id_pathto" oninput="pathto_click()">
+        <option value=227 >NE</option>
+        <option value=228 >NW</option>
+        <option value=229 >SE</option>
+        <option value=230 >SW</option>
+        <option value=231 >BC</option>
+        <option value=232 >CE</option>
+        <option value=233 >Null</option>
+      </select> 
+      <button id="id_507b"   class="w3-btn w3-light-green w3-border w3-border-red w3-round-xxlarge" onclick="set_click(reel_user_button,trigger_ON)">Go</button>
+    </div> <!-- id_route_manual -->
+  </div> <!-- id_route_window -->
+  
+  <div id="id_path_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+    <div class="w3-col m2">
+      <p>Path:</p>
+    </div>
+    <div class="w3-col m3">
+      <a id="id_503" style="margin:4px;background-color:green" class="w3-btn w3-round"> Unknown </a>
+      ->
+      <a id="id_504" style="margin:4px;background-color:blue" class="w3-btn w3-round"> Unknown </a>
+    </div>
+    <div class="w3-col m7">
+      <!-- reel_path_state -->
+      <a id="id_651_320" style="margin:4px;background-color:sienna" class="w3-btn w3-round"> Unknown </a>
+      <a id="id_651_316" style="margin:4px;background-color:sienna" class="w3-btn w3-round"> Invalid </a>
+      <a id="id_651_317" style="margin:4px;background-color:sienna" class="w3-btn w3-round"> Valid </a>
+      <a id="id_651_318" style="margin:4px;background-color:sienna" class="w3-btn w3-round"> Open </a>
+      <a id="id_651_319" style="margin:4px;background-color:sienna" class="w3-btn w3-round"> Ready </a>
+   </div>
+  </div> <!-- id_path_window -->
+
+  <div id="id_traction_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+    <div class="w3-col m2">
+      <p>Traction:</p>
+    </div>
+    <div class="w3-col m3">
+      <!-- reel_launch_mode -->
+      <a id="id_540_288" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(540,288)"> Launch Fast </a>
+      <a id="id_540_287" style="margin:4px;background-color:turquoise" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(540,287)"> Launch Slow </a>
+    </div>
+    <div class="w3-col m7">
+      <!-- reel_traction_mode -->
+      <a id="id_505_274" style="margin:4px;background-color:lightsteelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(505,274)"> Traction Fast </a>
+      <a id="id_505_273" style="margin:4px;background-color:lightsteelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(505,273)"> Traction Slow </a>
+      <a id="id_505_272" style="margin:4px;background-color:lightsteelblue" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(505,272)"> Traction Auto </a>
+   </div>
+  </div> <!-- id_traction_window -->
+  
+  <div id="id_settings_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;" >
+    <div class="w3-col m2">
+      Settings:
+    </div>
+    <div class="w3-col m3">
+      <!--  Parameter: -->
+      <select name="id_param" id="id_param" oninput="selection_params_click()">
+      <option value=630 >Route Mode</option>
+      <option value=531 >Route Plan</option>
+      <option value=528 >Route Rest</option>
+      <option value=557 >Update Mode</option>
+      <option value=532 >Route Wait Remaining</option>
+      <option value=503 >Path From</option>
+      <option value=504 >Path To</option>
+      <option value=505 >Traction Mode</option>
+      <option value=540 >Launch Mode</option>
+      <option value=509 >Layout Mode</option>
+      <option value=510 >Skylight Red</option>
+      <option value=511 >Skylight Green</option>
+      <option value=512 >Skylight Blue</option>
+      <option value=513 >Tunnel N Red</option>
+      <option value=515 >Tunnel N Green</option>
+      <option value=514 >Tunnel N Blue</option>
+      <option value=553 >Tunnel SW Red</option>
+      <option value=555 >Tunnel SW Green</option>
+      <option value=554 >Tunnel SW Blue</option>
+      <option value=517 >Wave Direction</option>
+      <option value=530 >Tank Level</option>
+      <option value=527 >Flag State</option>
+      <option value=550 >Layout Job</option>
+      <option value=501 >State</option>
+      <option value=506 >Display Log</option>
+      <option value=507 >User Button</option>
+      <option value=508 >Adjust Button</option>
+      <option value=650 >Save Configration</option>
+      <option value=651 >Epoch</option>
+      <option value=534 >Point NE direction</option>
+      <option value=535 >Point NW direction</option>
+      <option value=536 >Point SE direction</option>
+      <option value=537 >Point SW direction</option>
+      <option value=538 >Point CE direction</option>
+      <option value=600 >Tank LED</option>
+      <option value=652 >Sky Colour</option>      
+      <option value=654 >point_posn_NE_N</option>
+      <option value=655 >point_posn_NE_S</option>
+      <option value=656 >point_posn_SE_N</option>
+      <option value=657 >point_posn_SE_S</option>
+      <option value=658 >point_posn_NW_N</option>
+      <option value=659 >point_posn_NW_S</option>
+      <option value=660 >point_posn_SW_N</option>
+      <option value=661 >point_posn_SW_S</option>
+      <option value=662 >point_posn_CE_N</option>
+      <option value=663 >point_posn_CE_S</option>
+      </select>
+     </div>
+     <div class="w3-col m3">
+       <!-- Value: -->
+       <select name="id_value" id="id_value" oninput="selection_values_click()">
+       <option value= 75 > 75 </option>
+       <option value= 76 > 76 </option>
+       <option value= 77 > 77 </option>
+       <option value= 78 > 78 </option>
+       <option value= 79 > 79 </option>
+       <option value= 80 > 80 </option>
+       <option value= 81 > 81 </option>
+       <option value= 82 > 82 </option>
+       <option value= 83 > 83 </option>
+       <option value= 84 > 84 </option>
+       <option value= 85 > 85 </option>
+       <option value= 86 > 86 </option>
+       <option value= 87 > 87 </option>
+       <option value= 88 > 88 </option>
+       <option value= 89 > 89 </option>
+       <option value= 90 > 90 </option>
+       <option value= 91 > 91 </option>
+       <option value= 92 > 92 </option>
+       <option value= 93 > 93 </option>
+       <option value= 94 > 94 </option>
+       <option value= 95 > 95 </option>
+       <option value= 96 > 96 </option>
+       <option value= 97 > 97 </option>
+       <option value= 98 > 98 </option>
+       <option value= 99 > 99 </option>
+       <option value= 100 > 100 </option>
+       <option value= 101 > 101 </option>
+       <option value= 102 > 102 </option>
+       <option value= 103 > 103 </option>
+       <option value= 104 > 104 </option>
+       <option value= 105 > 105 </option>
+       
+       <option value=148 >state_ADJUSTSERVOS</option>
+       <option value=149 >state_LAYOUT</option>
+       <option value=150 >state_PAUSE</option>
+       <option value=151 >state_SETUP *</option>
+       <option value=152 >state_COLLECTING *</option>
+       <option value=153 >state_PREWAIT *</option>
+       <option value=154 >state_WAIT *</option>
+       <option value=155 >state_PRESTART *</option>
+       <option value=156 >state_START *</option>
+       <option value=157 >state_STALLED *</option>
+       <option value=158 >state_RUN *</option>
+       <option value=159 >state_STOP *</option>
+       <option value=160 >state_MISSING *</option>
+       <option value=161 >state_OVERRUN *</option>
+       <option value=162 >state_SETBACK *</option>
+       <option value=163 >state_TESTLEDS</option>
+       <option value=164 >state_TESTSIGNALS</option>
+       <option value=165 >state_TESTCROSSINGS</option>
+       <option value=166 >state_TESTTROUT</option>
+       <option value=167 >state_TESTSPEEDY</option>
+       <option value=168 >state_TESTPOINTS</option>
+       <option value=169 >state_TESTSERVOS</option>
+       <option value=170 >state_TESTdetectorS</option>
+       <option value=171 >state_TESTPOWER</option>
+
+       <option value=208 >Route Mode Auto</option>
+       <option value=209 >Route Mode Manual</option>
+      
+       <option value=210 >Route plan Tramsafe</option>
+       <option value=211 >Route plan Crossover Y</option>
+       <option value=212 >Route plan Clockwise</option>
+       <option value=213 >Route plan Anticlockwise</option>
+       <option value=214 >Route plan Parallel E-W</option>
+       <option value=215 >Route plan Over and under</option>
+       <option value=216 >Route plan Bottom crossover</option>
+       <option value=217 >Route plan Bottom Y pattern</option>
+       <option value=218 >Route plan Alternating-Circle</option>
+            
+       <option value=220 >Tank_led_ON</option>
+       <option value=221 >Tank_led_OFF</option>
+       <option value=225 >Button ON</option>
+       <option value=226 >Button OFF</option>
+       <option value=227 >location: NE</option>
+       <option value=228 >location: NW</option>
+       <option value=229 >location: SE</option>
+       <option value=230 >location: SW</option>
+       <option value=231 >location: BC</option>
+       <option value=232 >location: CE</option>
+       <option value=233 >location: Null</option>
+      
+       <option value=236 >direction N</option>
+       <option value=237 >direction S</option>
+
+       <option value=244 >Flag State Down</option>
+       <option value=245 >Flag State Rising</option>
+       <option value=246 >Flag State Up</option>
+       <option value=247 >Flag State Falling</option>
+      
+       <option value=272 >Traction Mode Auto</option>
+       <option value=273 >Traction Mode Slow</option>
+       <option value=274 >Traction Mode Fast</option>
+       <option value=275 >Layout Mode Auto</option>
+       <option value=276 >Layout Mode Manual</option>
+      
+       <option value=287 >Launch Mode Slow</option>
+       <option value=288 >Launch Mode Fast</option>
+      
+       <option value=289 >Config Save ON</option>
+       <option value=290 >Config Save OFF</option>
+      
+       <option value=292 >Layout Start</option>
+       <option value=293 >Layout End</option>
+       <option value=294 >Layout Wave</option>
+       <option value=295 >Layout Flag</option>
+       <option value=296 >Layout Tank</option>
+       <option value=297 >Layout Tunnel_N</option>
+       <option value=298 >Layout Tunnel_SW</option>
+       <option value=299 >Layout Sky</option>
+       <option value=300 >Layout DHCP</option>
+       <option value=307 >Update Full</option>
+       <option value=308 >Update Deltas</option>
+       <option value=309 >Update Window</option>
+       <option value=310 >Update Log</option>
+       <option value=311 >Update Logtext</option>
+       <option value=312 >Update Done</option>
+       <option value=313 >Update Fulltext</option>
+       <option value=314 >Update Labels</option>
+       
+       <option value=322 >Sky Day</option>
+       <option value=323 >Sky Dawn</option>
+       <option value=324 >Sky Dusk</option>
+       <option value=325 >Sky Night</option>
+       <option value=326 >Sky Off</option>
+       <option value=327 >Sky On</option>
+    
+      <option value=0   >0x00</option>
+      <option value=16  >0x10</option>
+      <option value=32  >0x20</option>
+      <option value=48  >0x30</option>
+      <option value=51  >0x33</option>
+      <option value=64  >0x40</option>
+      <option value=80  >0x50</option>
+      <option value=90  >0x60</option>
+      <option value=102 >0x66</option>
+      <option value=112 >0x70</option>
+      <option value=128 >0x80</option>
+      <option value=144 >0x90</option>
+      <option value=153 >0x99</option>
+      <option value=160 >0xA0</option>
+      <option value=176 >0xB0</option>
+      <option value=192 >0xC0</option>
+      <option value=204 >0xCC</option>
+      <option value=208 >0xD0</option>
+      <option value=224 >0xE0</option>
+      <option value=240 >0xF0</option>
+      <option value=255 >0xFF</option>
+      <option value=300 >Route Rest  5 min</option>
+      <option value=600 >Route Rest 10 min</option>
+      <option value=900 >Route Rest 15 min</option>
+    </select>
+    
+      <a id="id_set" style="margin:4px;background-color:khaki" class="w3-btn w3-border w3-border-red w3-round-xxlarge" onclick="set_click(-1,-1)" >Set</a>
+     </div>
+     <div class="w3-col m4">
+    <a id="id_value_text" style="margin:4px"  > Value </a>
+    <!-- <br> -->
+    <a id="id_632_label" style="margin:4px" >  </a> 
+    </div>
+  </div> <!-- id_settings_window -->
+  
+    <div id="id_stats_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+    <!--
+    <div id="id_stats_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:block;">
+      
+      <div class="w3-col m2">
+        &nbsp;
+      </div>
+      <div class="w3-col m10">
+        <a id="id_text1"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text2"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text3"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text4"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text5"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text6"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text7"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text8"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text9"  style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text10" style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text11" style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text12" style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text13" style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text14" style="color:black;background-color:white" class="w3-btn">  </a>
+        <a id="id_text15" style="color:black;background-color:white" class="w3-btn">  </a>
+      </div>
+            -->
+      <div class="w3-col m2">
+        Build ID:      <a id="id_628_text" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Uptime:        <a id="id_629_text"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Laps Run:      <a id="id_524_text"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Stall Retries: <a id="id_520_text"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Overruns:      <a id="id_518_text"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Interventions: <a id="id_637_text"  style="color:black;background-color:white" >  </a>
+      </div>      
+      <div class="w3-col m2">
+        Epoch:         <a id="id_559_text" style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Updates: <a id="id_text8"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Refreshes: <a id="id_text9"  style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Skylight:      <a id="id_631_text" style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Tunnel N:      <a id="id_539_text" style="color:black;background-color:white" c>  </a>
+      </div>
+      <div class="w3-col m2">
+        Tunnel SW:     <a id="id_653_text" style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+         Refresh Timeouts: <a id="id_text13" style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Laps in Cycle: <a id="id_523_text" style="color:black;background-color:white" >  </a>
+      </div>
+      <div class="w3-col m2">
+        Wait Remaining: <a id="id_532_text" style="color:black;background-color:white" >  </a>
+      </div>
+    </div> <!-- id_stats_window -->
+
+    <div id="id_adjust_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+
+      <div class="w3-col m4">
+        &nbsp;
+      </div>
+      <div class="w3-col m8">
+       <table>
+         <tr>
+           <th style="padding:15px">Location</th>
+           <th style="padding:15px">N Up</th>
+           <th style="padding:15px">&nbsp;</th>
+           <th style="padding:15px">N Dn</th>
+           <th style="padding:15px">S Up</th>
+           <th style="padding:15px">&nbsp;</th>
+           <th style="padding:15px">S Dn</th>
+         </tr>
+         <tr>
+           <td style="padding:15px">NE</td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(654,138)" >N+</a></td>
+           <td style="padding:15px"><a id="id_654_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(654,139)" >N-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(655,138)" >S+</a></td>
+           <td style="padding:15px"><a id="id_655_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(655,139)" >S-</a></td>
+         </tr>
+         <tr>
+           <td style="padding:15px">SE</td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(656,138)" >N+</a></td>
+           <td style="padding:15px"><a id="id_656_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(656,139)" >N-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(657,138)" >S+</a></td>
+           <td style="padding:15px"><a id="id_657_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(657,139)" >S-</a></td>
+         </tr>
+         <tr>
+           <td style="padding:15px">NW</td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(658,138)" >N+</a></td>
+           <td style="padding:15px"><a id="id_658_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(658,139)" >N-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(659,138)" >S+</a></td>
+           <td style="padding:15px"><a id="id_659_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(659,139)" >S-</a></td>
+         </tr>
+         <tr>
+           <td style="padding:15px">SW</td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(660,138)" >N+</a></td>
+           <td style="padding:15px"><a id="id_660_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(660,139)" >N-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(661,138)" >S+</a></td>
+           <td style="padding:15px"><a id="id_661_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(661,139)" >S-</a></td>
+         </tr>
+         <tr>
+           <td style="padding:15px">CE</td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(662,138)" >N+</a></td>
+           <td style="padding:15px"><a id="id_662_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(662,139)" >N-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(663,138)" >S+</a></td>
+           <td style="padding:15px"><a id="id_663_text" >-</a></td>
+           <td style="padding:15px"><a class="w3-btn w3-round-xxlarge" onclick="do_adjust(663,139)" >S-</a></td>
+         </tr>
+        </table>       
+      </div>
+    </div> <!-- id_adjust_window -->
+
+  <div id="id_updates_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+   <!-- <pre>  <p id="id_updatetext" ></p> </pre> -->
+   <pre id="id_updatetext" > </pre>
+  </div> <!-- id_updates_window -->
+
+  <div id="id_clientlog_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;">
+    <pre id="id_logtext"> </pre>
+  </div> <!-- id_clientlog_window -->
+
+  <div id="id_keypad_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:block;">
+
+  </div> <!-- id_keypad_window -->
+
+<!-- <div id="id_howto_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:none;"> -->
+    <div id="id_howto_window" class="w3-row w3-margin" style="margin:auto;text-align:left;display:block;"> 
+
+        <h4>
+            How To Operate
+        </h4>
+        <p>
+            Power on the layout.<br>
+            There will be the sound of relays actuating.<br>
+            If there are trains on the layout which are not occupying block detector locations,
+              they may move to nearby detector locations.<br>
+            If there are trains occupying blocks, then the trains will start to run.<br>            
+            If there are no trains occupying blocks on the layout, the controller will wait until a train appears at a block.<BR>
+            While waiting, the bottom line of the display will show various system values.
+        </p>
+        <p>
+            When the controller is waiting, pressing the <b>Parameter</b> knob will start the train running
+        </p>
+        
+        <h4>
+           Parameter settings
+        </h4>
+        <p>
+             Select a parameter to view or adjust by rotating the <b>Parameter</b> knob (left rotary control).
+             When the desired parameter is displayed on the top line of the LCD, use the <b>Value</b> knob (right rotary control) 
+             to view the possible values. To set a value, press the <b>Value</b> knob briefly.  It will click and the set value will be displayed.
+
+             <br><br>If the knobs are untouched for 5s, the display will revert to its operating layout.
+        </p> 
+
+       <table align=center border=1 width="70%" >
+           <tr><th width = "20%">Parameter</th><th width = "20%" >Value(s)</th><th>Effect</th> </tr>
+           <tr><td rowspan=16 >Run State</td>     </tr>
+           <tr>                                     <td colspan = 2> Displays the current state when first selected. Not all states are user selectable. </td> </tr>
+           <tr>                                     <td> Start/Resume </td>  <td> Select this after testing to start running </td> </tr>
+           <tr>                                     <td> Paused </td>   <td > Running has paused because a train has stalled or gone missing</td> </tr>
+           <tr>                                     <td> Test Tracks </td>   <td rowspan = 2> Test modes </td> </tr>
+           <tr>                                     <td> Test Traction </td>
+           <tr>                                     <td> Test Signals </td>   <td>Switch on & off each signal output in cycle</td> </tr>     
+           <tr>                                     <td> Test Drive Out </td> <td>Output drive slow triangular waveform</td> </tr>
+           <tr>                                     <td> Test Relays </td><td> Activates all relays in a cycle </td> </tr>
+           <tr>                                     <td> Test Points </td><td> Activates all point solenoids in a cycle </td> </tr>
+           <tr>                                     <td> Test Detectors </td><td> Displays detector ID on screen as it is activated </td> </tr>
+           <tr>                                     <td> Test Cleaning </td> <td> Continuous power to tracks for testing & cleaning locos </td> </tr>
+           <tr>                                     <td> Test Sounds </td> <td> Play a repeating series of sound files </td> </tr>
+           <tr>                                     <td> Test Sky    </td> <td> Switches the skylight LEDS in sequence to help identify any which don
+           't work </td> </tr>
+           <tr>                                     <td> Test Sky Colours </td> <td> Shows the sky colours.  Rotating the Value knob moves through the table of light colours</td> </tr>
+           <tr>                                     <td> Test swfault </td> <td> Throws a fatal swfault_testswfault to test behaviour in fault </td> </tr>
+         <!--   <tr><td> - </td> <td> - </td> <td> - </td> </tr> -->
+           <tr><td rowspan=6 >Drive Mode</td>  </tr>
+           <tr>                                     <td> Null </td>        <td>No power to track</td></tr>
+           <tr>                                     <td> Direct </td>      <td>Control knob value drives output directly with no feedback</td> </tr>
+           <tr>                                     <td> Voltage </td>     <td>Control knob sets constant voltage</td> </tr>
+           <tr>                                     <td> Current </td>     <td>Control knob sets constant current</td></tr>
+           <tr>                                     <td> BackEMF </td>     <td>Control knob sets speed, controlled by back EMF of motor</td></tr>
+           <tr> <td      >Drive Volt Notch</td>     <td>0-25</td> <td >Select drive level when in Voltage drive mode.  25 ~ 12V</td></tr>
+           <tr> <td      >Drive Direct Notch</td>   <td>0-25</td> <td >Select drive level when in Direct drive mode.  25 ~ 12V</td></tr>
+           <tr> <td      >Drive EMF Notch </td>     <td>0-25</td> <td >Select drive level when in BackEMF drive mode.  25 ~ 9V</td></tr>
+           <tr> <td      >Motor Model Ohms</td>     <td>0-25</td> <td >Motor model serial resistance used in BackEMF drive mode.  25 ~ 25 Ohms </td></tr>
+           <tr> <td rowspan=3 >Motor Polarity</td> </tr>
+           <tr>                                     <td>Motor Forward</td> <td rowspan = 2 >Adjust train travel direction.  Allows running with locos with non-standard direction of travel</td></tr>
+           <tr>                                     <td>Motor Reverse</td> </tr>
+           <tr> <td rowspan=3 >Launch Mode</td> </tr>
+           <tr>                                     <td>Launch Fast</td> <td>Applies selected power immediately on train start</td></tr>
+           <tr>                                     <td>Launch Slow</td> <td>Applies start power gradually</td></tr>
+           <tr> <td      >Launch Ramp</td>          <td>0-25</td> <td >Sets how rapidly power is increased for a slow launch</td></tr>
+           <tr> <td rowspan=3 >Landing Mode</td> </tr>
+           <tr>                                     <td>Landing Hard</td> <td>Cuts off power when train arrives at sensor</td></tr>
+           <tr>                                     <td>Landing Soft</td> <td>Reduces power near the end of the expected run time</td></tr>
+           <tr> <td      >Landing Trigger </td>     <td>0-25</td> <td >Sets run time after which power will be reduced for a soft landing.  25 = 125% of expected runtime</td></tr>
+           <tr> <td      >Landing Slope</td>        <td>0-25</td> <td >Sets how rapidly power is reduced after the landing trigger time, for a soft landing.  A lower value is a steeper decline</td></tr>
+           <tr> <td      >Landing Min Notch</td>    <td>0-25</td> <td >Minimum notch setting for a soft landing.  Drive will not fall below this level</td></tr>
+           <tr><td rowspan=3 > Serial Log Output</td>   </tr>
+           <tr>                                     <td> Serial Log Off </td>     <td>Log events are not sent unless there is a software error</td> </tr>
+           <tr>                                     <td> Serial Log On </td>      <td>Events are logged to serial output</td> </tr>
+           <tr><td rowspan=3 > Serial CSV Output</td>   </tr>
+           <tr>                                     <td> Serial CSV On </td>   <td>Telemetry data is sent to serial output as CSV.
+                                                                                 Non-telemetry log events (if sent) will be formatted to be CSV-friendly. </td> </tr>
+           <tr>                                     <td> Serial CSV Off </td>    <td>No telemetry output</td> </tr>
+           <tr><td rowspan=4 >Startup Mode</td>     </tr>
+           <tr>                                     <td> Wait </td>        <td> Wait for operator to change mode </td> </tr>
+           <tr>                                     <td> Gather</td>       <td> Gather powered rolling stock from the track to the termini, then start running. Applies power to each track in turn, sending stock to the halt for that track. </td> </tr> 
+           <tr>                                     <td> Run   </td>       <td> Start running immediately, without gathering </td> </tr> 
+           <tr><td rowspan=5 >Route Pattern</td>                     </tr>
+           <tr>                                     <td> Loco Test       </td><td>Run back and forth on front & rear track, separately, no crossover</td></tr>
+           <tr>                                     <td> Long Pattern    </td><td>Travel between corner locations & stop at intermediate stops</td> </tr>
+           <tr>                                     <td> Short Pattern   </td><td>Travel between corner locations</td> </tr>
+           <tr>                                     <td> Remote Pattern  </td><td>Wait for a remote controller to issue path requests</td></tr>
+           <tr><td rowspan=5 >Wait Time</td>                     </tr>
+           <tr>                                     <td> No Wait      </td><td>Don't wait between running legs</td></tr>
+           <tr>                                     <td> Wait Short   </td><td>Wait a few seconds</td> </tr>
+           <tr>                                     <td> Wait Long    </td><td>Wait 5 min</td> </tr>
+           <tr>                                     <td> Wait Quarter </td><td>Wait 15 min</td></tr>
+           <tr><td rowspan=4 >Action on Missing</td>                     </tr>
+           <tr>                                     <td> Missing Reverse </td><td>Run the leg in reverse: try to back out of stoppage</td></tr>
+           <tr>                                     <td> Missing Retry   </td><td>Try the same direction again</td> </tr>
+           <tr>                                     <td> Missing Fail    </td><td>Stop: don't retry if missing</td> </tr>
+           <tr> <td rowspan=4 >Sound Mode</td> </tr>
+           <tr>                                     <td>Sound On</td> <td rowspan = 3 >Set sound behaviour.  Auto plays sounds when there is ambient light, silent when ambient is dark.</td></tr>
+           <tr>                                     <td>Sound Off</td> </tr>
+           <tr>                                     <td>Sound Auto</td> </tr>
+           <!--
+           <tr> <td rowspan=4 >Clock Mode</td> </tr>
+           <tr>                                     <td>Clock On</td> <td rowspan = 3 >Not implemented.</td></tr>
+           <tr>                                     <td>Clock Off</td> </tr>
+           <tr>                                     <td>Clock Auto</td> </tr>
+           -->
+           <tr> <td rowspan=4 >Activation Mode</td> </tr>
+           <tr>                                     <td>Activation Always</td> <td rowspan = 3 >Set activation behaviour.  Always runs always.  Daylight runs only when ambient light is present, pauses when no light (night).  Shadow runs only in daylight and also triggers when a sudden change in light is detected, such as a shadow falling across the layout.</td></tr>
+           <tr>                                     <td>Activation Daylight</td> </tr>
+           <tr>                                     <td>Activation Shadow</td> </tr>
+           <tr> <td rowspan=5 >Tank Light</td> </tr>
+           <tr>                                     <td>Tank Light On</td> <td rowspan = 4 >Set water tank beacon behaviour.  Flash simulates an aircraft anticollision light.  Code flashes a coded light depending on layout state.</td></tr>
+           <tr>                                     <td>Tank Light Off</td> </tr>
+           <tr>                                     <td>Tank Light Flash</td> </tr>
+           <tr>                                     <td>Tank Light Code</td> </tr>
+           <tr> <td      >Tank Brightness</td>      <td>0-25</td> <td >Set tank light brightness</td></tr>
+           <tr> <td rowspan=4 >Building Lights</td> </tr>
+           <tr>                                     <td>Bldg Lights On</td> <td rowspan = 3 >Set building interior light behaviour.  Auto fades up before train starts & fades down when waiting.</td></tr>
+           <tr>                                     <td>Bldg Lights Off</td> </tr>
+           <tr>                                     <td>Bldg Lights Auto</td> </tr>
+           <tr> <td rowspan=4 >Floodlights</td> </tr>
+           <tr>                                     <td>Floodlights On</td> <td rowspan = 3 >Set floodlight behaviour.  Auto fades up before train starts & fades down when waiting.</td></tr>
+           <tr>                                     <td>Floodlights Off</td> </tr>
+           <tr>                                     <td>Floodlights Auto</td> </tr>
+           <tr> <td rowspan=4 >Phonebox Mode</td> </tr>
+           <tr>                                     <td>Phonebox On</td> <td rowspan = 3 >Set phone box light & campfire behaviour.  Auto turns on & off depending on train wait state.</td></tr>
+           <tr>                                     <td>Phonebox Off</td> </tr>
+           <tr>                                     <td>Phonebox Auto</td> </tr>
+           <tr> <td rowspan=6 >Sky Mode</td> </tr>
+           <tr>                                     <td>Sky Off</td> <td rowspan = 5 >Set skylight colour pattern.  Auto cycles through a day.</td></tr>
+           <tr>                                     <td>Sky Day</td> </tr>
+           <tr>                                     <td>Sky Dusk</td> </tr>
+           <tr>                                     <td>Sky Night</td> </tr>
+           <tr>                                     <td>Sky Auto</td> </tr>
+           <tr> <td rowspan=5 >Sky Period</td> </tr>
+           <tr>                                     <td>Sky Fast</td> <td rowspan = 4 >Set speed of cycling of sky colour when in auto mode. Demo is fastest, True takes ~24 hours for a cycle.</td></tr>
+           <tr>                                     <td>Sky Slow</td> </tr>
+           <tr>                                     <td>Sky True</td> </tr>
+           <tr>                                     <td>Sky Demo</td> </tr>
+           <tr> <td      >Sky Brightness</td>      <td>0-25</td> <td >Set sky brightness</td></tr>
+           <tr>                <td>Alarms</td>      <td>Display alarms</td>   <td>Value control cycles through the last 32 alarms.  LCD displays alarm sequence number, alarm event.
+                                                                                 An alarm cannot be set or cleared by the user, the value button has no effect.  </td></tr>
+       </table>        
+        
+       <h4>
+           Alarms
+       </h4>
+       <p>
+            Certain events and conditions will trigger an alarm which is notified on the top line of the LCD.
+            If the text ends in 'clear' or 'clr' then the alarm has been cleared, that is, the condition no longer exists.
+            Some alarms require a response, most are just information and are dealt with by the controller.
+       </p>
+       <p>
+            A software fault (see below) is a fatal error which means the controller cannot safely continue operation.
+            An alarm is an external or environmental condition which may mean the controller cannot continue to work as normal,
+             but the controller has not failed and will resume normal service when the alarm is cleared.
+       </p>
+           <table align=center border=1 >
+           <tr><td> Alarm          </td><td> Meaning </td></tr>
+           <tr><td> alarm_power_on </td><td> written to alarm list whenever the layout starts up.  Allows the startup to be identified in the alarm list.</td></tr>           
+           <tr><td> pot over       </td><td> in Test Alarm mode, the control has been moved to positive</td></tr>
+           <tr><td> pot under      </td><td> in Test Alarm mode, the control has been moved to negative</td></tr>
+           <tr><td> shunt overtemp </td><td> the track series shunt resistor is dissipating more than 2W</td></tr>
+           <tr><td> bjt overtemp   </td><td> the controller transistor is dissipating more than 8W</td></tr>
+           <tr><td> 12V            </td><td> the track voltage has reached 12V</td></tr>
+           <tr><td> Short          </td><td> the track is showing low resistance, maybe a short</td></tr>
+           <tr><td> Open           </td><td> the track is showing high resistance, maybe no loco or an open circuit</td></tr>
+           <tr><td> Stalled        </td><td> the train has stalled or did not start.  This alarm will be followed by the source and destination location codes.</td></tr>
+           <tr><td> Missing        </td><td> the train left but did not arrive as expected.  This alarm will be followed by the source and destination location codes.</td></tr>
+           <tr><td> Ring RX        </td><td> the upstream host stopped sending data part way through a message.  The message will be assumed lost and the ring reset.</td></tr>
+           <tr><td> Ring TX        </td><td> the downstream host did not acknowledge data part way through a message.  The message will be assumed lost and the ring reset.</td></tr>
+       </table>
+        <h4>
+            Software Fault Indication
+        </h4>
+        <p>
+            If the display shows <b>SWfault</b> and a number, this means the node has detected a software fault.<br>
+            If this happens:
+            <ul>
+                <li>Leave the power switched on;
+                <li>Record the numeric code and report it;
+                <li>Optionally, using the parameter knob, scroll through the alarm list which will have additional diagnostic codes;
+                <li>Turn power off for ten seconds, then on again, and continue operating.
+            </ul>
+            If the fault does not recur then it is safe to continue operating the layout.  If the fault recurs then switch off and report the codes you have gathered.
+        </p>
+        <p>
+            The alarm list will have, the swfault ID, 'swfault' label, and one or more triplets of upstream function ID, 'unexpected' label, unexpected value.
+            These are valuable in identifying the source of the swfault.
+        </p>
+        <h4>
+            Operating Notes
+        </h4>
+        <p>
+            The soft landing feature uses runtime to estimate when to slow down.  This works well in situations where the run time is the same for all paths (for example, Loco Test pattern) or very similar (Short pattern).  It does not work well for situations where run time varies widely (for example, Long pattern).   
+        </p>
+        <p>
+            The soft landing runtime estimate is a moving average.  It will start off too short or too long and over a few runs will adapt to the settings and locomotive in use.
+        </p>
+        <p>
+            Not all locos perform the same way and if multiple locos are used things work better if they are the same.  The layout stores and uses only one set of parameters (drive settings, landing settings, runtime, etc) and it does not keep track of which loco is running.
+        </p>
+        <p>
+            Not all locos perform well after they have been in storage.  It may be necessary to use higher drive settings and steeper launch ramp for stock which has not been recently used.
+        </p>
+        <p>
+            When CSV logging is enabled, the serial console output is formatted in CSV, and also additional telemetry is sent when a train is running.  When the display is idle (bottom line is rotating through values), pressing the Param button will insert a 'ticker' data row in the CSV stream.  This is intended to facilitate identifying test actions, for example changing controls) when the CSV stream is extracted.  Each ticker has a serial number so they can be identified in the data.
+        </p>
+  </div> <!-- div_howto-container -->
+
+   <div id="id_tag_window" style="text-align:center;" >
+       <div style="text-align:left; display:inline-block;" >
+           <h4>
+               Tag Strips & Test Points
+           </h4>
+           <pre>
+      A               B               C               D               E               F
+  1   t01 near        t01 far         Anode+  IRLEDs  Cathode-        d12             d13
+  2   t02   "         =    "          LEDs   120R     RAWDC           d20             d15 
+  3   t03   "         =    "          RawDC  390R                     d16             d17    
+  4   t04   "         =    "          K-  floodlight towers  A+       d18             d19    
+  5   t05   "         =    "                                          d14             d21       
+  6   t06   "         =    "          A+   building lights   K-     
+  7   t07   "         =    "          C      100R                     GND             Track_V_5V
+  8   p08 active      p08-09 common   B      1k        pin 8          CDU_V     (4k7) CDU_5Vdiv
+  9   p09 active      p10 active      E E Gnd          Tank_LED       CDU_GND   (1k0) CDU_5Vdiv
+ 10   p10-11 common   p11 active        B    1k        pin 7          RawDC_V   (4k7) RawDC_5Vdiv
+ 11   (int) RAW DC shunt  (plug)        C (floodlights)               RawDC_GND (1k0) RawDC_5Vdiv
+ 12    --- track current shunt ---                                    GND             Track_I_5V
+ 13   (A) track power (B)                                             GND             NC   
+ 14   -- track test load 47R ---      CDUV -- CDU 560R -- RAWDC       GND             RawDC_I_5V
+ 15   NC               NC                                             GND             NC
+ 16   --- track series 47R ---        CDU_RAWDC (R)                   sky leds (0k5)  pin_sky
+ 17   NC              NC              CDU_GND   (R)                   s22             s23
+ 18   Signal Ground   =               =                =              =               =
+           </pre>
+           <h4>
+               Relays
+           </h4>
+           <pre>
+ t01 t02 t03 t04 | t05 t06 t07 test |  near  far  track  unused |  p11 p10 p09 p08 | unused |
+                 |             load |  direction  series        |                  |        |                 
+           </pre>    
+       </div>
+   </div> <!-- id_tag_window -->
+  
+</div> <!-- id_body-container -->
+
+</body>
+</html>

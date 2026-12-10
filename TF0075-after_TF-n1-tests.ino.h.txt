@@ -1,0 +1,1005 @@
+/*
+ *  TF-n1-tests-ino.h
+ *
+ *  test routines called in test modes.
+ *
+ */
+
+/*
+ *  test_sky() flashes LEDs in sequence
+ *
+ */
+
+void test_sky( bool reset_me )
+{
+    const  int table_rows = 8;
+    #ifdef SKY
+    const  int table_cols = 1;
+    const unsigned long my_table[table_rows][table_cols] = { 
+                    // pinid,
+                    0xFFFFFF,
+                    0x00FFFF,
+                    0xFF00FF,
+                    0xFFFF00,
+                    0x000000,
+                    0xFF0000,
+                    0x00FF00,
+                    0x0000FF
+                };
+    #endif
+    static int row_num = 0;
+    static unsigned long start_ms = millis();
+    const unsigned long wait_ms = 2000; 
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( reset_me )
+    {
+        #ifdef SKY
+        fill_solid(sky_leds, NUM_LEDS, CRGB::Black);
+        FastLED.show();
+        #endif
+        return;
+    }
+
+    if ( ( millis() - start_ms ) < wait_ms ) { return; }
+
+    start_ms = millis();
+
+    row_num++;
+    if ( row_num >= table_rows ) { row_num = 0; }
+    #ifdef SKY
+    fill_solid(sky_leds, NUM_LEDS, my_table[row_num][0] );
+    FastLED.show();
+    #endif
+    write_lcd(fn_test_sky, lcd_lower34, row_num, lcd_int);
+    write_log(fn_test_sky, log_row, row_num);
+
+}  //test_sky()
+
+
+/*
+ *  test_colours() rotates through sky colour sequence as twist of value control knob
+ *
+ */
+
+void test_colours( bool reset_me )
+{
+    static unsigned char red, grn, blu;
+    static          int  row_num = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( reset_me )
+    {
+        #ifdef SKY
+        fill_solid(sky_leds, NUM_LEDS, CRGB::Black);
+        FastLED.show();
+        #endif
+        return;
+    }
+
+    //read_panel_controls();
+
+    switch (get_panel_value())
+    {
+        case  0:
+            return;
+        break;
+        case -1:
+            row_num--;
+            reset_panel_value(fn_test_colours);
+        break;
+        case  1:
+            row_num++;
+            reset_panel_value(fn_test_colours);
+        break;
+        default:
+            write_log(fn_test_colours, log_unexpected, get_panel_value() );
+            set_swfault(fn_test_colours, swfault_test_colour_row);
+        break;
+
+    }
+ 
+    if      ( row_num >= g_sky_rows ) { row_num = 0;              }
+    else if ( row_num <  0          ) { row_num = g_sky_rows -1 ; }
+
+    write_log(fn_test_colours, log_row, row_num);
+
+    write_lcd(fn_test_relays, lcd_lower34, row_num, lcd_int);
+
+    red = pgm_read_byte(&g_sky_table[row_num][0]); 
+    grn = pgm_read_byte(&g_sky_table[row_num][1]); 
+    blu = pgm_read_byte(&g_sky_table[row_num][2]); 
+
+    #ifdef SKY
+    fill_solid(sky_leds, NUM_LEDS, CRGB( red, grn, blu ));
+    FastLED.show();
+    #endif
+
+}  //test_colours()
+
+
+/*
+ *  test_cleaning() sends max power to all tracks
+ *                  intended for use cleaning loco wheels
+ */
+
+void test_cleaning( bool reset_me )
+{
+    const  int table_rows = 8;
+    const int my_table[] = { 
+                    // pinid,
+                    pin_t01,
+                    pin_t02,
+                    pin_t03,
+                    pin_t04,
+                    pin_t05,
+                    pin_t06,
+                    pin_t07,
+                    pin_track_far
+                    //pin_track_near
+                    };
+
+    static bool started = false;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( ! reset_me )
+    {
+        if ( ! started )
+        {
+            for (int row = 0; row < table_rows; row++)
+            {
+                set_relay(fn_test_cleaning, my_table[row], relay_on);
+            }
+            analogWrite(pin_drive, 200);
+            started = true;
+        }
+    } 
+    else
+    {
+        for (int row = 0; row < table_rows; row++)
+        {
+            set_relay(fn_test_cleaning, my_table[row], relay_off);
+        }
+        analogWrite(pin_drive, 0);
+        started = false;
+    }
+
+}  //test_cleaning()
+
+/*
+ * test_relays( param ) called with param = false walks through a relay test
+ *
+ * called with param = true it de-energises all the relays.  this is intended to
+ * be used for safe transition between states etc
+ * it is included here because there is already a list of all the relays,
+ * and re-use avoids maintaining another list
+ *
+ * pressing switch_9 will cause the walk to pause and the current relay
+ * to be switched on and off
+ * pressing switch_10 will cause the walk to resume.
+ *
+ */
+
+void test_relays( bool release_all )
+{
+    const  int table_rows = 15;
+    //const  int cols = 3;
+    //const  int els = rows * cols;
+    const int my_table[] = { 
+                    // pinid,
+                    pin_t01,
+                    pin_t02,
+                    pin_t03,
+                    pin_t04,
+                    pin_t05,
+                    pin_t06,
+                    pin_t07,
+                    pin_testload,
+                    pin_track_far,
+                    pin_track_near,
+                    pin_track_source,
+                    pin_spare2,
+                    pin_p08,
+                    pin_p09,
+                    pin_p10,
+                    pin_p11
+                    };
+
+    const long timeout = 1000;
+    static long then, now, dwell = 0;
+
+    static int side = 0;
+    static int row = 0;
+
+    static bool pause = false;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( ! release_all )
+    {
+        now = millis();
+        dwell = now - then;
+
+        if ( dwell > timeout )
+        {
+            switch(side)
+            {
+                case 0:
+                    set_relay(fn_test_relays, my_table[row], relay_on);
+                    then = now;
+                    side = 1;
+                break;
+                case 1:
+                    set_relay(fn_test_relays, my_table[row], relay_off);
+                    then = now;
+                    side = 0;
+                    if ( ! pause )
+                    {
+                        row++;
+                        if ( row > table_rows ) { row = 0; }
+                        //write_log(fn_test_relays, log_row, row);
+                        //write_log(fn_test_relays, log_row, my_table[row]);
+                        write_lcd(fn_test_relays, lcd_lower, my_table[row], lcd_label);
+                    }
+                break;
+                default:
+                    side = 0;
+                break;
+            }
+        }
+
+    } // if ! release_all
+    else
+    {
+        //if release_all = true
+        for (row = 0; row <= table_rows; row++)
+        {
+            set_relay(fn_test_relays, my_table[row], relay_off);
+        }
+    }
+}  //test_relays()
+
+/*
+ * test_detectors() monitors the detectors and indicates on lcd which has been covered.
+ *
+ *
+ */
+
+void test_detectors()
+{
+    const  int rows = 10;
+    //const  int cols = 3;
+    //const  int els = rows * cols;
+    const int my_table[] = { 
+                    // pinid,
+                    pin_d12,
+                    pin_d13,
+                    pin_d14,
+                    pin_d15,
+                    pin_d16,
+                    pin_d17,
+                    pin_d18,
+                    pin_d19,
+                    pin_d20,
+                    pin_d21
+                    };
+
+    static bool announced = false;
+    static int row = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    // can't use is_occupied() here because it is cached
+
+    if ( is_occupied( fn_test_detectors, my_table[row] ) )
+    {
+        if ( ! announced )
+        {
+            write_lcd(fn_test_detectors, lcd_lower, my_table[row], lcd_label);
+            //write_log(fn_test_detectors, log_row, row);
+            //write_log(fn_test_detectors, log_row, my_table[row]);
+            announced = true;
+        }
+        set_vacant( fn_test_detectors, my_table[row] );
+    }
+    else
+    {
+        if ( announced )
+        {
+            write_lcd(fn_test_detectors, lcd_lower, label_blank, lcd_label);
+            announced = false;
+        }
+        row++;
+        if ( row >= rows ) { row = 0; }
+    }
+
+}  //test_detectors()
+
+/*
+ * test_points() activates each set of points in each direction
+ *
+ * the cycle will move around each set of points.
+ *
+ * pressing switch_9 will cause the walk to pause and the 
+ * current points to move back and forth
+ * pressing switch_10 will cause the walk to resume.
+ *
+ * pressing switch_7 will pause the switching and pressing switch_8 will cause it to resume.
+ *
+ */
+
+void test_points()
+{
+    const  int rows = 2;
+    const  int cols = 2;
+    //const  int els = rows * cols;
+    const int my_table[] = { 
+                    // pinone, pintwo,
+                    pin_p08, pin_p09,
+                    pin_p10, pin_p11
+                    };
+
+    const long timeout = 1000;
+    const long activation = 500;
+    static long then, now, dwell = 0;
+
+    static int side = 0;
+    static int row = 0;
+
+    //static bool pause = false;
+    static bool cease = false;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    now = millis();
+    dwell = now - then;
+
+    //if ( dwell > timeout )
+    //{
+        switch(side)
+        {
+            case 0:
+                if ( cdu_charged() )
+                {
+                    write_lcd(fn_test_points, lcd_lower, my_table[row], lcd_label);
+                    set_relay(fn_test_points, my_table[row], relay_on);
+                    then = now;
+                    side = 1;
+                }
+            break;
+            case 1:
+                if (dwell > activation)
+                {
+                    set_relay(fn_test_points, my_table[row], relay_off);
+                    then = now;
+                    side = 2;
+                }
+            break;
+            case 2:
+                if ( ! cease )
+                {
+                    if (dwell > timeout)
+                    {
+                        then = now;
+                        side = 3;
+                    }
+                }
+            break;
+            case 3:
+                if ( cdu_charged() )
+                {
+                    write_lcd(fn_test_points, lcd_lower, my_table[row + 1], lcd_label);
+                    set_relay(fn_test_points, my_table[row+1], relay_on);
+                    then = now;
+                    side = 4;
+                }
+            break;
+            case 4:
+                if (dwell > activation)
+                {
+                    set_relay(fn_test_points, my_table[row+1], relay_off);
+                    then = now;
+                    side = 5;
+                }
+            break;
+            case 5:
+                if ( ! cease )
+                {
+                    if (dwell > timeout)
+                    {
+                        then = now;
+                        side = 6;
+                    }
+                }
+            break;
+            case 6:
+                //if ( ! pause )
+                //if ( get_keypad() != keypad_part )
+                {
+                    row = row + cols;
+                    if ( row > rows ) { row = 0; }
+                    //write_log(fn_test_points, log_row, row);
+                    //write_log(fn_test_points, log_row, my_table[row]);
+                }
+                side = 0;
+            break;
+            default:
+                side = 0;
+            break;
+        }
+    //}
+
+}  //test_points()
+
+
+/*
+ * test_signals( param ) called with param = false walks through a signal test
+ *
+ * called with param = true it de-energises all the signals.  this is intended to
+ * be used for safe transition between states etc
+ * it is included here because there is already a list of all the pins,
+ * and re-use avoids maintaining another list
+ *
+ */
+
+void test_signals( bool release_all )
+{
+    const  int table_rows = 8;
+    //const  int cols = 1;
+    //const  int els = rows * cols;
+    const int my_table[] = { 
+                    // pinid,
+                    pin_s22,
+                    pin_s23,
+                    pin_s24,
+                    pin_tank_led,
+                    pin_s26,
+                    pin_phonebox,
+                    //pin_sky,
+                    pin_s29,
+                    pin_s30,
+                    pin_s31
+                    };
+
+    const long timeout = 1000;
+    static long then, now, dwell = 0;
+
+    static int side = 0;
+    static int row = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( ! release_all )
+    {
+        now = millis();
+        dwell = now - then;
+
+        if ( dwell > timeout )
+        {
+            switch(side)
+            {
+                case 0:
+                    set_led(fn_test_signals, my_table[row], led_on);
+                    then = now;
+                    side = 1;
+                break;
+                case 1:
+                    set_led(fn_test_signals, my_table[row], led_off);
+                    then = now;
+                    side = 0;
+                    //if ( ! pause )
+                    //if ( get_keypad() != keypad_part )  
+                    {
+                        row++;
+                        if ( row > table_rows ) { row = 0; }
+                        //write_log(fn_test_signals, log_row, row);
+                        //write_log(fn_test_signals, log_row, my_table[row]);
+                        write_lcd(fn_test_signals, lcd_lower, my_table[row], lcd_label);
+                    }
+                break;
+                default:
+                    side = 0;
+                break;
+            }
+        }
+    } // if ! release_all
+    else
+    {
+        //if release_all = true
+        for (row = 0; row <= table_rows; row++)
+        {
+            set_led(fn_test_signals, my_table[row], led_off);
+        }
+    }
+}  //test_signals()
+
+/*
+ * test_tracks( param ) walks through a track test
+ *
+ * it turns on all track segments then applies power through 
+ * a default resistor and switches direction periodically.
+ *
+ * call test_relays(true) after use to de-energise the track relays
+ *
+ */
+
+void test_tracks( )
+{
+    const  int table_rows = 7;
+    //const  int cols = 1;
+    //const  int els = rows * cols;
+    const int my_table[] = { 
+                    // pinid,
+                    pin_t01,
+                    pin_t02,
+                    pin_t03,
+                    pin_t04,
+                    pin_t05,
+                    pin_t06,
+                    pin_t07,
+                    pin_track_source
+                    };
+
+    const long timeout = 4000;
+    static long then, now, dwell = 0;
+
+    static int side = 0;
+    static int row = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    // turn on all the tracks and test series reistor
+    for (row = 0; row <= table_rows; row++)
+    {
+        set_relay(fn_test_tracks, my_table[row], relay_on);
+    }
+    // call test_relays(true) to de-energise)
+
+
+    // now alternate directions
+    //if ( ! release_all )
+    //{
+        now = millis();
+        dwell = now - then;
+
+        if ( dwell > timeout )
+        {
+            switch(side)
+            {
+                case 0:
+                    write_lcd(fn_test_tracks, lcd_lower, pin_track_near, lcd_label);
+                    set_relay(fn_test_signals, pin_track_near, relay_on );
+                    set_relay(fn_test_signals, pin_track_far,  relay_off);
+                    then = now;
+                    side = 1;
+                break;
+                case 1:
+                    write_lcd(fn_test_tracks, lcd_lower, pin_track_far, lcd_label);
+                    set_relay(fn_test_signals, pin_track_near, relay_off);
+                    set_relay(fn_test_signals, pin_track_far,  relay_on );
+                    then = now;
+                    side = 0;
+                    //if ( ! pause )
+                    //if ( get_keypad() != keypad_part )  
+                    {
+                        row++;
+                        if ( row > table_rows ) { row = 0; }
+                        //write_log(fn_test_tracks, log_row, row);
+                        //write_log(fn_test_tracks, log_row, my_table[row]);
+                        //write_lcd(fn_test_tracks, lcd_lower, my_table[row]);
+                    }
+                break;
+                default:
+                    side = 0;
+                break;
+            }
+        }
+
+}  //test_tracks()
+
+/*
+ * test_traction( param ) walks through a traction level test
+ *
+ * it turns on all track segaments then applies power through 
+ * a default resistor and switchs direction peridocally.
+ *
+ * call test_relays(true) after use to de-energise the track relays
+ *
+ * pressing switch_9 will cause the walk to pause and the current direction
+ * to be switched on and off
+ * pressing switch_10 will cause the walk to resume.
+ *
+ */
+
+void test_traction( )
+{
+    //const  int rows = 10;
+    //const  int cols = 1;
+    //const  int els = rows * cols;
+    // const int my_table[] = { 
+    //                 // pinid,
+    //                 pin_t01,
+    //                 pin_t02,
+    //                 pin_t03,
+    //                 pin_t04,
+    //                 pin_t05,
+    //                 pin_t06,
+    //                 pin_t07
+    //                 };
+
+    const long timeout = 1000;
+    static long then, now, dwell = 0;
+
+    static int side = 0;
+    static int row = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    //if ( ! release_all )
+    //{
+        now = millis();
+        dwell = now - then;
+
+        if ( dwell > timeout )
+        {
+            switch(side)
+            {
+                case 0:
+                    write_lcd(fn_test_traction, lcd_lower,     row, lcd_label);  // on
+                    then = now;
+                    side = 1;
+                break;
+                case 1:
+                    write_lcd(fn_test_traction, lcd_lower,     row + 1 , lcd_label);  // on
+                    then = now;
+                    side = 2;
+                break;
+                case 2:
+                    write_lcd(fn_test_traction, lcd_lower, row + 2, lcd_label);  // on
+                    then = now;
+                    side = 3;
+                break;
+                case 3:
+                    write_lcd(fn_test_traction, lcd_lower, row + 3, lcd_label);  // on
+                    then = now;
+                    side = 4;
+                break;
+                case 4:
+                    write_lcd(fn_test_traction, lcd_lower, row + 4, lcd_label);  // on
+                    then = now;
+                    side = 5;
+                break;
+                case 5:
+                    write_lcd(fn_test_traction, lcd_lower, row + 5, lcd_label);  // on
+                    then = now;
+                    side = 6;
+                break;
+                case 6:
+                    side = 0;
+                    //if ( ! pause )
+                    //if ( get_keypad() != keypad_part )
+                    {
+                        row++;
+                        if ( row >= param_label_rows ) { row = 0; }
+                       //write_log(fn_test_traction, log_row, row);
+                        //write_log(fn_test_traction, log_row, my_table[row]);
+                        //write_lcd(fn_test_tractions, lcd_lower, my_table[row]);
+                    }
+                break;
+                default:
+                    side = 0;
+                break;
+            }
+        }
+
+}  //test_traction()
+
+/*
+ * test_drive( param ) sends a triangular signal to the traction drive electronics
+ *
+ * call test_drive(true) after use to set drive level to zero.
+ *
+ */
+
+void test_drive( bool setzero )
+{
+    const  long timeout = 100;
+    static long then, now, dwell = 0;
+
+    static int outval = 0;
+    static int outincr = 10;
+    static int side = 0;
+
+    const int maxval = 255;
+
+    static bool pause = false;
+    static bool pin_set = false;
+
+    int track_cV, track_mA = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    if ( setzero )
+    {
+        analogWrite(pin_drive,0);
+        set_relay(fn_test_drive, pin_testload,     relay_off); 
+        set_relay(fn_test_drive, pin_track_source, relay_off); // series R off = traction drive connected
+        pin_set = false;
+        outval = 0;
+        write_lcd(fn_test_drive, lcd_lower, label_blank, lcd_label);
+        return;
+    }
+    // else
+
+    if ( ! pin_set)
+    {
+        pin_set = true;
+        set_relay(fn_test_drive, pin_testload,    relay_on );
+        set_relay(fn_test_drive, pin_track_source, relay_on ); // series R off = traction drive connected
+        //write_lcd(fn_test_drive, lcd_lower, log_drive, lcd_int);
+    }
+
+    now = millis();
+    dwell = now - then;
+
+    if ( dwell <= timeout ) { return; } 
+    then = now;
+
+    switch(side)
+    {
+        case 0:
+            analogWrite(pin_drive, outval);
+            outval = outval + outincr;
+            if ( ! pause )
+            {
+                if (outval > maxval )
+                {
+                    outval = maxval;
+                    side = 1;
+                    write_log(fn_test_drive, log_value, outval);
+                }
+            }
+        break;
+        case 1:
+            analogWrite(pin_drive, outval);
+            outval = outval - outincr;
+            if ( ! pause )
+            {
+                if (outval < 0 )
+                {
+                    outval = 0;
+                    side = 0;
+                    write_log(fn_test_drive, log_value, outval);
+                }
+            }
+        break;
+        case 2:
+            // do nothing
+        break;
+        default:
+            side = 2;
+            write_log(fn_test_drive, log_unexpected, side);
+            set_swfault(fn_test_drive, swfault_testdriveside);
+        break;
+    } // switch(side)
+
+    track_cV = get_track_cV();
+    track_mA = get_track_mA();
+    write_lcd(fn_test_drive, lcd_lower13, outval, lcd_int);
+    write_lcd(fn_test_drive, lcd_lower23, track_cV, lcd_int);
+    write_lcd(fn_test_drive, lcd_lower33, track_mA, lcd_int);
+
+    if (get_serial_csv() == serial_csv_on )
+    {
+        Serial.println(millis());   Serial.print(",");
+        Serial.print(outval);       Serial.print(",");
+        Serial.print(track_cV);     Serial.print(",");
+        Serial.print(track_mA);     //Serial.print(",");
+        Serial.println();
+    }
+}  //test_drive()
+
+/*
+ * test_inputs() displays analogue input values in a cycle
+ *
+
+ *
+ */
+
+void test_inputs()
+{
+
+    const long long_timeout = 2000;
+    //const long short_timeout = 1000;
+    static long timeout = long_timeout;
+    static long prev, now, dwell = 0;
+
+    static int page = 0;
+    static int a = 0;
+
+    static bool pause = false;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    now = millis();
+    dwell = now - prev;
+    if ( dwell <= timeout ) { return; }
+    prev = now;
+
+    switch(page)
+    {
+        case 0:
+        case 1:
+            a = get_rawdc_V();
+
+            write_lcd(fn_test_inputs, lcd_lower34, log_rawdc_V, lcd_label);
+            write_lcd(fn_test_inputs, lcd_lower44, a, lcd_int);
+        break;
+
+        case 2:
+            a = get_rawdc_mA();
+
+            write_lcd(fn_test_inputs, lcd_lower34, log_rawdc_mA, lcd_label);
+            write_lcd(fn_test_inputs, lcd_lower44, a, lcd_int);
+        break;
+
+        case 3:
+            a = get_cdu_V();
+
+            write_lcd(fn_test_inputs, lcd_lower34, log_cdu_V, lcd_label);
+            write_lcd(fn_test_inputs, lcd_lower44, a, lcd_int);
+        break;
+
+        case 4:
+            a = get_track_cV();
+
+            write_lcd(fn_test_inputs, lcd_lower34, log_track_cV, lcd_label);
+            write_lcd(fn_test_inputs, lcd_lower44, a, lcd_int);
+        break;
+
+        case 5:
+            a = get_track_mA();
+
+            write_lcd(fn_test_inputs, lcd_lower34, log_track_mA, lcd_label);
+            write_lcd(fn_test_inputs, lcd_lower44, a, lcd_int);
+        break;
+
+        default:
+            page = 0;
+        break;
+    } // switch(page)
+    if ( ! pause ) { page++; }
+}  //test_inputs()
+
+/*
+ * test_ADC_channels() displays input values of each ADC channel in a cycle
+ *
+ * pressing switch_9 will cause the walk to pause and the current channel to be displayed
+ * pressing switch_10 will cause the walk to resume.
+ *
+ */
+
+void test_ADC_channels()
+{
+
+    const long long_timeout = 2000;
+  //const long short_timeout = 1000;
+    static long timeout = long_timeout;
+    static long prev, now, dwell = 0;
+
+    const  int channel_min = 54;  // A0
+    const  int channel_max = 69;  // A15
+    static int channel = 0;
+    static int a = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    now = millis();
+    dwell = now - prev;
+
+    if ( dwell <= timeout ) { return; }
+    {
+        prev = now;
+        //if ( ! pause )
+        //if ( get_keypad() != keypad_part )
+        {
+            channel += 1;
+        }
+        if ((channel > channel_max ) || (channel < channel_min )) { channel = channel_min;}
+        a = analogRead(channel);
+        delay(10);
+        a = analogRead(channel);
+        write_lcd(fn_test_ADC_channels, lcd_lowerleft, channel, lcd_int);
+        write_lcd(fn_test_ADC_channels, lcd_lowerright, a, lcd_int);
+    }
+
+}  //test_ADC_channels()
+
+/*
+ * test_sounds() sends message_play_  messages in sequence
+ *
+ */
+
+void test_sounds()
+{
+
+    const long long_timeout = 2000;
+  //const long short_timeout = 1000;
+    static long timeout = long_timeout;
+    static long prev, now, dwell = 0;
+
+    static int page = 0;
+
+    if ( get_swfault() != 0 ) { return; }
+
+    now = millis();
+    dwell = now - prev;
+
+    if ( dwell <= timeout ) { return; }
+    prev = now;
+
+    switch(page)
+    {
+        case 0:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_bell_ding);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_bell_ding, lcd_int);
+            page++;
+        break;
+        case 1:
+            if ( sound_finished() ) { page++; }
+        break;
+        case 2:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_3_tone_chime);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_3_tone_chime, lcd_int);
+            page++;
+        break;
+        case 3:
+            if ( sound_finished() ) { page++; }
+        break;
+        case 4:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_station_ambience);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_station_ambience, lcd_int);
+            page++;
+        break;
+        case 5:
+            if ( sound_finished() ) { page++; }
+        break;
+        case 6:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_coupler_clanking);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_coupler_clanking, lcd_int);
+            page++;
+        break;
+        case 7:
+            if ( sound_finished() ) { page++; }
+        break;
+        case 8:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_tram_air_brake);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_tram_air_brake, lcd_int);
+            page++;
+        break;
+        case 9:
+            if ( sound_finished() ) { page++; }
+        break;
+        case 10:
+            set_sound_state(fn_test_sounds, sound_state_active);
+            queue_message(fn_test_sounds, message_play_door_slide_shut);
+            write_lcd(fn_test_sounds, lcd_lower, message_play_door_slide_shut, lcd_int);
+            page++;
+        break;
+        case 11:
+            if ( sound_finished() ) { page++; }
+        break;
+
+        default:
+            page = 0;
+        break;
+    }
+}  //test_sounds()
